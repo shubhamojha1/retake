@@ -347,7 +347,10 @@ script step writes; any failure falls back to stock footage (D25-D27, spec 0.2).
 suite, which includes this feature's verification command, passed from a clean clone (560 tests).
 The owner accepted the feature. The owner's real-service runs are not itemised here.
 
-## F18. Scene engine (active, 2026-12-23): waits for the owner's judgement of the clips
+## F18. Scene engine (passing, 2026-12-23)
+
+The owner looked at the clips and accepted the quality ("pretty good"), and selected our engine
+and not Remotion. More improvement of the shots comes with real videos.
 
 `engine/` draws shots written in code into clips (D28). Verification passed in the Nix shell from a
 clean copy: typecheck and 16 tests. The Rust renderer accepted an engine clip in the `cuts`
