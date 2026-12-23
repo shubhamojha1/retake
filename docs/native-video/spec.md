@@ -1,6 +1,6 @@
 # Native video generation: specification and plan
 
-Status: draft 4, for approval. No code is changed yet.
+Status: draft 5, for approval. No code is changed yet.
 Writing style: this document follows ASD-STE100 writing rules.
 
 This document is a plan. The video format is in `spec/SPEC.md`.
@@ -8,7 +8,8 @@ This document is a plan. The video format is in `spec/SPEC.md`.
 Draft 2 adds the results of a manual production run (changes C1 to C16). The
 marks (C1) to (C16) show where each change is. Draft 3 adds the owner's answers:
 general templates, free code earlier, and research by the owner. Draft 4 adds the
-blockers from a review with tests (section 12.1).
+blockers from a review with tests (section 12.1). Draft 5 adds reuse, improvement
+and continuity of free code (section 5.12).
 
 ## 1. Purpose
 
@@ -452,6 +453,59 @@ Rules:
 
 The first pack is the clio pack.
 
+### 5.12 Reuse, improvement and continuity
+
+Free code must not start from zero each time. It must use good work again, and the
+shots must look like one video.
+
+**Library.** When a person accepts a shot, save it as an artifact. There are two
+kinds:
+
+| Kind | Example | Use |
+|---|---|---|
+| Part | A GPU model, a server rack, a camera movement, a particle effect | The code imports it |
+| Shot | A complete accepted shot | The model changes a copy of it |
+
+- Each artifact has a version, a description, example values, one preview picture,
+  and the versions of the engine and pack.
+- Before the model writes a shot, Retake searches the library and gives it the best
+  2 or 3 artifacts. The model uses a part, changes a shot, or writes new code. This is
+  the order of preference.
+- Only accepted artifacts go into the library. Thus one bad shot does not make the
+  next shots bad.
+- Put the version of each part in the cache key. A new version of a part does not
+  change old videos.
+
+**Improvement loop.** The check in section 5.4 finds errors. It does not find an ugly
+picture. Add these steps for free code:
+
+1. Draw 3 to 5 frames of the shot.
+2. A model that can see images compares them with the description of the shot and with
+   the theme. It writes a short list of problems. This is an optional slot, `vision`.
+3. The code model changes the present code. It does not write new code from zero.
+4. Stop after 3 versions. Keep all versions, and use the best one.
+5. The owner can write a comment, and the loop starts again from the best version.
+
+**Continuity.** A cut between two shots must not look like an accident. The beat sheet
+plans a **handoff** before the model writes code:
+
+```json
+{ "from": "shot-2", "to": "shot-3", "keep": [
+  { "name": "gpu", "x": 0.5, "y": 0.4, "size": 0.3, "angle": 20 } ],
+  "camera": "same", "background": "same" }
+```
+
+- Shot 2 must end with these values, and shot 3 must start with them. The two shots
+  can be written at the same time, because the values are known before.
+- The object `gpu` is a part from the library, so it looks the same in the two shots.
+- Each free code shot has a function `describe(t)`. It returns the position of each
+  named object. The check compares the end of one shot with the start of the next.
+- If there is a handoff, use a direct cut and not a crossfade. The movement then
+  continues.
+- Not each pair of shots needs a handoff. A new idea can have a clear cut.
+
+Do the same between two scenes when the subject continues.
+
 ## 6. Models
 
 Each job is a slot in a profile. To change a model, change one line.
@@ -463,6 +517,7 @@ Each job is a slot in a profile. To change a model, change one line.
 | `review` (new, optional) | Check the narration | A strong model | Same as `llm` |
 | `factcheck` (new, optional) | Compare claims with sources | A strong model | Same as `llm` |
 | `code` (new, optional) | Free code | A strong code model | A code model on Ollama or vLLM |
+| `vision` (new, optional) | Find problems in drawn frames | A model that can see images | An open image and text model |
 | `tts` | Voice-over | ElevenLabs (new) | Kokoro |
 | `stt` | Word times, when `tts` gives none | Groq Whisper | Whisper server |
 | `motion` (new, optional) | Draw a scene | not applicable | `scene_engine` |
@@ -732,13 +787,14 @@ The table shows the recommended sequence.
 
 | ID | Work | Size | Complete when |
 |---|---|---|---|
-| A0 | Engine test. Compare our engine with HyperFrames | S | Two 10 s shots become clips in the two formats: one template and one that an LLM wrote as free code. The time for `standard` and `high` is measured. The decision is recorded |
+| A0 | Engine test. Compare our engine with HyperFrames | M | One template and five free code shots become clips in the two formats (see `pr-2.md`). The time for `standard` and `high` is measured. The decision is recorded |
 | A1 | Horizontal format, spec 0.3 | S | The current pipeline makes a horizontal video |
 | A3 | ElevenLabs adapter | S | Audio and word times come from one call |
 | A2 | Scene engine, `motion` slot, voice before visuals. Templates: Statement, BigNumber, Checklist and BarChart | L | A prompt makes a video with no stock footage |
 | A2a | Word anchors and shots (C3, C4, C16) | M | A changed line, recorded again, moves all its animations correctly |
 | A2b | Channel pack (C1) | S | Two videos with the same pack have the same look with no manual change |
 | A6 | Free code, safety controls, repair loop, custom components (C15) | L | A video uses free code for some shots. Harmful test shots are blocked. Failed shots use a template |
+| A6a | Library, improvement loop and handoffs (section 5.12) | L | A new video uses 3 or more library parts. An object continues correctly through a cut. The owner prefers the improved versions to the first versions |
 | A2c | The other general templates, schemas, model reference (C2, C5) | L | Each template has a catalog example. Two videos on different topics use them with the same pack |
 | A2d | Static check and contact sheet (C6, C7) | S | A spec with known errors fails with the correct messages |
 | A4 | Captions and overlays, transitions | M | Captions follow the voice in the two formats |
@@ -802,7 +858,7 @@ browser version of the Rust pan and zoom.
 | Risk | Control |
 |---|---|
 | Free code from open-source models is often bad | A separate `code` slot for a strong model. Repair loop. Template fallback. Measure the success rate in A6 |
-| All videos look the same | Channel packs, a seed, and more templates |
+| Reuse makes all videos look the same | The library gives examples, not rules. Limit how often one shot is used. Channel packs, a seed, and more templates |
 | Slow 3D scenes and long videos | Time limit, parallel scenes, 540p draft, optional GPU |
 | Harmful scene code | Section 5.5 |
 | Chromium changes the picture after an update | Pin the version. Put the engine version in the cache key |

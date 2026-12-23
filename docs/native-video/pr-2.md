@@ -20,7 +20,7 @@ The pull request also decides: our engine, or HyperFrames.
 |---|---|
 | Plan draft 3 and the milestones in `features.json` | Changes to the Elixir pipeline |
 | New folder `engine/` (TypeScript) | The `motion` slot in `providers.toml` (A2) |
-| Two shots: one template and one free code shot | Automatic use of free code (A6) |
+| One template and five free code shots | Automatic use of free code (A6), the library (A6a) |
 | Two formats and three quality levels, for clips only | A horizontal final video (A1) |
 | A comparison with HyperFrames | Voice, captions and anchors |
 
@@ -68,9 +68,25 @@ Make one commit for each task.
 ### Task 4. Shots
 
 - **Template:** BigNumber, with HTML and CSS.
-- **Free code:** a three.js shot with lights and shadow. An LLM writes it from the
-  contract only. A person reads the code before it runs. Keep the prompt and the
-  first answer in the repository, so that the result is honest.
+- **Free code:** an LLM writes five shots.
+
+| # | Shot | What it tests |
+|---|---|---|
+| 1 | A 3D GPU that turns, with lights and shadow | 3D quality. Save the GPU as a part |
+| 2 | The same GPU moves into a rack of servers | Reuse of a part. Continues from shot 1 with a handoff |
+| 3 | A process diagram with moving data | Text and layout |
+| 4 | A chart that changes into a different chart | Exact values and smooth movement |
+| 5 | An abstract idea, for example "randomness", with particles | Creative quality |
+
+Do these steps for each shot:
+
+1. Give the LLM the contract, the theme and the description only. For shot 2, also
+   give it the GPU part and the handoff.
+2. A person reads the code before it runs.
+3. Make up to 3 versions. After each version, write a comment on the frames. The LLM
+   changes its present code.
+4. Keep each prompt, each version and each comment. Do not correct the code by hand.
+   Thus the result shows what the LLM can do.
 
 ### Task 5. Automatic tests
 
@@ -81,14 +97,15 @@ Make one commit for each task.
 5. A shot cannot send data with `fetch`, WebSocket or WebRTC. The test uses local
    servers and counts the connections.
 6. A known colour in a shot has the same value in the clip, with a small tolerance.
-7. The Rust renderer accepts the vertical clip in a spec. It rejects horizontal
+7. At the cut between free code shots 1 and 2, the GPU has the same position and size.
+8. The Rust renderer accepts the vertical clip in a spec. It rejects horizontal
    output until A1.
 
 ### Task 6. Measurements and decision
 
-- Measure the time for each frame: two shots, two formats, and the levels `draft`,
+- Measure the time for each frame: the template and the five shots, two formats, and the levels `draft`,
   `standard` and `high`.
-- Make the same two shots with HyperFrames. Compare the quality, time, setup size,
+- Make the template and free code shot 1 with HyperFrames. Compare the quality, time, setup size,
   repeatable output, and agreement with our contract.
 - Record the result and the decision in `DECISIONS.md` and `PROGRESS.md`.
 
@@ -97,11 +114,14 @@ Limit the HyperFrames work to these two shots.
 ## 5. Complete when
 
 1. `just setup`, `just check` and `just test` pass from a clean clone and in CI.
-2. The four clips exist (two shots in two formats).
-3. The owner looks at the clips and accepts the picture quality.
-4. The HyperFrames decision is in `DECISIONS.md`.
+2. The twelve clips exist (six shots in two formats).
+3. The owner gives each free code shot a result: good, needs work, or not usable.
+   Four of the five must be good after 3 versions or less.
+4. The cut between shots 1 and 2 looks continuous to the owner.
+5. The HyperFrames decision is in `DECISIONS.md`.
 
-If the owner does not accept the quality, stop. Do not start A2.
+If fewer than four shots are good, do not start A2. First try a stronger model or
+more library parts, and do the test again.
 
 ## 6. What I know now
 
@@ -139,3 +159,4 @@ I measured these values on 2026-12-23: 4 CPU cores, no GPU, 1920x1080,
 | #6 | A2a: anchors and shots |
 | #7 | A2b: channel pack |
 | #8 | A6: free code with safety controls |
+| #9 | A6a: library, improvement loop and handoffs |
