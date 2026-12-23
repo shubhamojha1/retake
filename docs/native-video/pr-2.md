@@ -28,8 +28,7 @@ The output is a silent clip. The web app does not change.
 
 ## 3. Before the start
 
-1. **F16 is still "active".** The rule is one feature at a time. Do the last test
-   of generated images and set F16 to `passing`, or set it to `blocked`.
+1. F16 (generated images) is accepted and `passing`.
 2. No clio file is necessary for this pull request.
 
 ## 4. Tasks
@@ -68,7 +67,7 @@ Make one commit for each task.
 ### Task 4. Shots
 
 - **Template:** BigNumber, with HTML and CSS.
-- **Free code:** an LLM writes five shots.
+- **Free code:** an LLM (Claude, in the development session) writes five shots.
 
 | # | Shot | What it tests |
 |---|---|---|

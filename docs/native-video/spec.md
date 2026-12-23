@@ -882,7 +882,7 @@ result is wrong.**
 | B2 | **Free code can get out to the network.** With request blocking only, a test page opened one WebSocket connection and sent 4 WebRTC packets | Measured | Use the four controls in section 5.5. With them, the test page sent nothing. Make this a permanent test | A0 |
 | B3 | **Long videos are too slow.** See the table below. The renderer stops at 10 minutes | Measured | Caption pictures only on a change. Draw scenes in parallel. Calculate the time limit | A4, A9 |
 | B4 | **Large files go through the memory of Elixir.** An adapter returns all the bytes, and the storage reads whole files. A 180 s clip was 37 to 413 MB, and the pipeline runs 3 scenes at the same time | Size measured | Let an adapter return a file path. Move the file into the storage, and calculate its hash in parts | A2 |
-| B5 | **There is no licence file.** The README says self-hostable, and the documents say open source. Without a licence, other people have no right to use the code. It also must agree with the licences of the fonts and libraries | Read | The owner selects a licence | Before A2 |
+| B5 | **The repository is public, but the owner does not want other people to use the code.** There is no licence, so other people have no right to use it. But they can read it, and some project files call it "open-source" | Read | Make the repository private, or keep it public with the text "All rights reserved". Remove "open-source" from the project files | Before A2 |
 | B6 | **A job cannot wait.** Gates need a job that continues after a restart (D23) | Read | Save the state after each step. Do this before the gates | A9 |
 
 **Time for a 20-minute horizontal video, one page, no GPU (calculated):**
@@ -918,7 +918,7 @@ here as a normal user. Test it first in PR #2.
 | 4 | Our engine or HyperFrames? | Decide after A0 |
 | 6 | Do the ported templates use React? | Yes, in the templates only. The engine and free code do not use it |
 | 12 | What occurs when the pack voice and the profile voice are different? | The pack has priority (section 5.11) |
-| 15 | Which licence does Retake use? | The owner decides. MIT or Apache 2.0 permits all use. AGPL makes hosted copies share their changes |
+| 15 | Is the repository private, or public with all rights reserved? | Private |
 | 14 | Are captions on or off by default? | On for `vertical`, off for `horizontal` (section 7.1) |
 
 ### Decisions that the owner made
