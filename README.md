@@ -70,8 +70,7 @@ structs and renders it.
 - No editing. The spec keeps each scene's intent apart from its generated
   assets so that "regenerate only what changed" is possible, but nothing uses
   that yet. The web UI is create-and-watch only.
-- Generated images (F16) are implemented and unit-tested but not yet signed
-  off against real runs. Generated video clips are not started.
+- Generated video clips are not started.
 - Word timings come from Whisper's transcript, not aligned to the script text.
 - Quality is rough: stock footage often matches the narration loosely and
   landscape clips are cropped to portrait.

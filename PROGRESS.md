@@ -339,3 +339,10 @@ the page in a browser) and reported "it works"; the output of each part was not 
   credits, download), Projects.
   Left out on purpose: Providers page, spend bar and cost, Voice/Captions/Music chips, Cancel.
 - 14d `just e2e-smoke`: the running system, real services, real websocket.
+
+## F16. Generated images (passing, 2026-12-23)
+
+A scene can get a generated image (Cloudflare Workers AI, FLUX) from the `image_prompt` that the
+script step writes; any failure falls back to stock footage (D25-D27, spec 0.2). The full Elixir
+suite, which includes this feature's verification command, passed from a clean clone (560 tests).
+The owner accepted the feature. The owner's real-service runs are not itemised here.
