@@ -34,6 +34,15 @@
           ];
         };
 
+        # The scene engine (engine/) draws frames in this headless Chromium. engine/package.json
+        # must pin the playwright-core version that nixpkgs' playwright-driver has.
+        engineBrowser = pkgs.playwright-driver.browsers.override {
+          withChromium = false;
+          withFirefox = false;
+          withWebkit = false;
+          withFfmpeg = false;
+        };
+
         baseDeps = with pkgs; [
           # Elixir toolchain (erlang 27 / elixir 1.18).
           erlang_27
@@ -87,6 +96,7 @@
               export MIX_PATH="${pkgs.beam.packages.erlang_27.hex}/lib/erlang/lib/hex/ebin"
               export PATH=${pkgs.erlang_27}/bin:$MIX_HOME/bin:$HEX_HOME/bin:$MIX_HOME/escripts:$PWD/bin:$PATH
               export LANG=C.UTF-8
+              export PLAYWRIGHT_BROWSERS_PATH=${engineBrowser}
               # keep your shell history in iex
               export ERL_AFLAGS="-kernel shell_history enabled"
 

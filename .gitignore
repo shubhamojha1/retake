@@ -16,6 +16,9 @@ web/node_modules/
 web/dist/
 web/*.tsbuildinfo
 
+# scene engine
+engine/node_modules/
+
 # local runtime data: asset store, request cache, rendered output
 .retake/
 

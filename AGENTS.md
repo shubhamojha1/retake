@@ -10,6 +10,7 @@ v1 plan: `docs/V1-PLAN.md`. Decisions: `DECISIONS.md`. Work queue:
 
 - `api/`: Elixir/Phoenix 1.8 + Postgres. Pipeline, provider adapters, storage, cache, Channels. Port :4010.
 - `crates/retake_render/`: Rust. Spec → MP4 renderer (library + CLI binary).
+- `engine/`: TypeScript on Node + headless Chromium. A shot written in code → a silent clip. Not in the pipeline yet.
 - `web/`: React + Vite + TypeScript + Tailwind. Minimal UI. Port :5173, proxies `/api` and `/socket` to :4010.
 - `spec/`: the video format: schema, SPEC.md, examples.
 - `config/`: `providers.example.toml` (copy to git-ignored `providers.toml`).
@@ -31,8 +32,9 @@ Run inside the Nix shell. `just --list` shows all.
 - `just pg-start` / `pg-stop` / `pg-status`: local Postgres (data in `.pg/`).
 - `just setup`: web deps, Rust crates, API deps + database (run once).
 - `just dev`: Postgres + API (:4010) + web (:5173).
-- `just test`: web, Rust and Elixir suites (also the boundary self-test).
+- `just test`: web, scene engine, Rust and Elixir suites (also the boundary self-test).
 - `just check`: web typecheck, `cargo fmt`/`clippy`, `mix format`, boundary check.
+- `just shot <name>`: draw a shot from `engine/shots` into a clip.
 - `just render <spec.json>`: run the renderer on a spec.
 
 ## Hard rules

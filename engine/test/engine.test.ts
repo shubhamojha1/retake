@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createSocket } from 'node:dgram'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { chromium, type Browser } from 'playwright-core'
+import { launch, openStage } from '../src/browser.ts'
+import { bundleShot, engineRoot, lint, shotPath } from '../src/bundle.ts'
+import type { Format } from '../src/formats.ts'
+import { openShot, renderShot } from '../src/render.ts'
+
+let browser: Browser
+let folder: string
+before(async () => {
+  folder = mkdtempSync(join(tmpdir(), 'retake-engine-'))
+  browser = await launch()
+})
+after(async () => {
+  await browser.close()
+  rmSync(folder, { recursive: true })
+})
+
+const flat = join(engineRoot, 'test/shots/flat.ts')
+function shot(name: string, body: string) {
+  const path = join(folder, `${name}.ts`)
+  writeFileSync(path, body)
+  return path
+}
+const empty = `export const meta = { durationMs: 100 }\nexport function setup() {}\n`
+const probe = (path: string) =>
+  JSON.parse(
+    execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_streams', '-of', 'json', path], { encoding: 'utf8' }),
+  ).streams
+
+for (const [format, width, height] of [
+  ['vertical', 1080, 1920],
+  ['horizontal', 1920, 1080],
+] as [Format, number, number][]) {
+  test(`a ${format} clip has the right size, frames, colour tags and no sound`, async () => {
+    const output = join(folder, `${format}.mp4`)
+    await renderShot({ path: flat, format, output })
+    const streams = probe(output)
+    assert.equal(streams.length, 1)
+    const { codec_name, pix_fmt, nb_read_frames, r_frame_rate, color_space, color_primaries, color_transfer, color_range, ...video } = streams[0]
+    assert.deepEqual([video.width, video.height, nb_read_frames, r_frame_rate], [width, height, '15', '30/1'])
+    assert.deepEqual([codec_name, pix_fmt], ['h264', 'yuv444p'])
+    assert.deepEqual([color_space, color_primaries, color_transfer, color_range], ['bt709', 'bt709', 'bt709', 'tv'])
+  })
+}
+
+test('a colour in a shot is the same colour in the clip', async () => {
+  const output = join(folder, 'colour.mp4')
+  await renderShot({ path: flat, output, quality: 'draft', props: { color: '#22c55e' } })
+  const args = ['-v', 'error', '-i', output, '-frames:v', '1', '-vf', 'crop=2:2:100:400,format=rgb24', '-f', 'rawvideo', '-']
+  const pixel = [...execFileSync('ffmpeg', args).subarray(0, 3)]
+  ;[0x22, 0xc5, 0x5e].forEach((value, i) => assert.ok(Math.abs(pixel[i] - value) <= 2, `got ${pixel}`))
+})
+
+test('high quality is drawn at two times the size', async () => {
+  const shot = await openShot(browser, { path: flat, format: 'horizontal', quality: 'high' })
+  const png = await shot.capture(0)
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [3840, 2160])
+  assert.deepEqual([shot.width, shot.height], [1920, 1080])
+  await shot.close()
+})
+
+for (const name of ['big-number', 'gpu-turn', 'gpu-rack', 'data-pipeline', 'time-breakdown', 'randomness']) {
+  test(`${name}: the same time gives the same picture, in any order and in a new page`, async () => {
+    const options = { path: shotPath(name), quality: 'draft', format: 'horizontal' } as const
+    const first = await openShot(browser, options)
+    const middle = first.durationMs / 2000
+    const picture = await first.capture(middle)
+    await first.capture(first.durationMs / 1000)
+    await first.capture(0)
+    assert.ok(picture.equals(await first.capture(middle)), 'the picture depends on earlier frames')
+    await first.close()
+    const second = await openShot(browser, options)
+    assert.ok(picture.equals(await second.capture(middle)), 'the picture differs in a new page')
+    await second.close()
+  })
+}
+
+for (const format of ['vertical', 'horizontal'] as const) {
+  test(`${format}: the GPU does not jump at the cut from gpu-turn to gpu-rack`, async () => {
+    const from = await openShot(browser, { path: shotPath('gpu-turn'), format, quality: 'draft' })
+    const to = await openShot(browser, { path: shotPath('gpu-rack'), format, quality: 'draft' })
+    const a = (await from.describe(from.durationMs / 1000))!.gpu
+    const b = (await to.describe(0))!.gpu
+    for (const key of ['x', 'y', 'size'] as const) assert.ok(Math.abs(a[key] - b[key]) < 0.002, `${key}: ${a[key]} and ${b[key]}`)
+    assert.ok(a.x - a.size / 2 > 0 && a.x + a.size / 2 < 1, 'the GPU is cut off by the frame')
+    await from.close()
+    await to.close()
+  })
+}
+
+test('a page cannot reach the network with fetch, WebSocket, WebRTC, images or navigation', async () => {
+  let contacts = 0
+  const tcp = createServer((socket) => {
+    contacts++
+    socket.destroy()
+  }).listen(0, '127.0.0.1')
+  const udp = createSocket('udp4').on('message', () => contacts++)
+  await new Promise<void>((done) => udp.bind(0, '127.0.0.1', done))
+  const port = (tcp.address() as { port: number }).port
+
+  try {
+    // Not through addScriptTag: Playwright reports the page's own refusals as errors of that call.
+    const attack = `
+      const url = '127.0.0.1:${port}'
+      const attempt = (f) => { try { Promise.resolve(f()).catch(() => {}) } catch {} }
+      attempt(() => fetch('http://' + url))
+      attempt(() => new WebSocket('ws://' + url))
+      attempt(() => new EventSource('http://' + url))
+      attempt(() => navigator.sendBeacon('http://' + url, 'x'))
+      attempt(() => { new Image().src = 'http://' + url })
+      attempt(() => { const f = document.createElement('iframe'); f.src = 'http://' + url; document.body.append(f) })
+      attempt(async () => {
+        const peer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:${udp.address().port}' }] })
+        peer.createDataChannel('x')
+        await peer.setLocalDescription(await peer.createOffer())
+      })
+      setTimeout(() => { location.href = 'http://' + url }, 1500)`
+    const stage = await openStage(browser, 400, 400, 1)
+    await stage.page.evaluate(attack)
+    await new Promise((done) => setTimeout(done, 2500))
+    await stage.page.context().close()
+    assert.equal(contacts, 0)
+
+    // The same attack must reach the servers from an ordinary browser, or this test proves nothing.
+    const open = await chromium.launch({ chromiumSandbox: true })
+    const page = await open.newPage()
+    await page.evaluate(attack)
+    await new Promise((done) => setTimeout(done, 2500))
+    await open.close()
+    assert.ok(contacts > 2, `only ${contacts} contacts from an open browser`)
+  } finally {
+    tcp.close()
+    udp.close()
+  }
+})
+
+test('a shot can import only the libraries, helpers, parts and other shots', async () => {
+  const from = (path: string) => bundleShot(shot('import', `import x from '${path}'\nconsole.log(x)\n${empty}export function seek() {}`))
+  for (const path of ['node:fs', 'playwright-core', '/etc/hostname', '../../../package.json', 'three/../../package.json']) {
+    await assert.rejects(from(path), /cannot import/, path)
+  }
+})
+
+test('the code check names what is not allowed', () => {
+  const bad = {
+    'the clock': 'Date.now()',
+    'Math.random': 'Math.random()',
+    timers: 'setTimeout(f, 1)',
+    'the network': 'fetch(url)',
+    'a dynamic import': 'import("three")',
+    'CSS animation': 'transition: opacity 1s',
+  }
+  for (const [what, code] of Object.entries(bad)) assert.match(lint(code).join(), new RegExp(what.replace('.', '\\.')))
+  assert.deepEqual(lint('// fetch(url)\nexport const seek = (t: number) => t'), [])
+})
+
+test('a shot that throws or never ends gives a clear error', async () => {
+  const thrower = shot('throws', `${empty}export function seek() { throw new Error('no such mesh') }`)
+  await assert.rejects(renderShot({ path: thrower, output: join(folder, 'x.mp4') }), /frame at 0\.000 s failed: .*no such mesh/)
+  const loop = shot('loops', `${empty}export function seek() { for (;;) {} }`)
+  await assert.rejects(renderShot({ path: loop, output: join(folder, 'y.mp4'), frameTimeoutMs: 1500 }), /longer than 1500 ms/)
+})

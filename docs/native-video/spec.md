@@ -920,7 +920,7 @@ here as a normal user. Test it first in PR #2.
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Is the engine a clip maker for the Rust renderer, or does it replace the renderer? | Clip maker (section 4) |
-| 4 | Our engine or Remotion? | Decide after A0 |
+| 4 | Our engine or Remotion? | Our engine. Remotion always starts Chromium without its sandbox, and a shot could reach the network (measured, see `PROGRESS.md`) |
 | 6 | Do the ported templates use React? | Yes, in the templates only. The engine and free code do not use it |
 | 12 | What occurs when the pack voice and the profile voice are different? | The pack has priority (section 5.11) |
 | 15 | Is the repository private, or public with all rights reserved? | Private |
