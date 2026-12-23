@@ -92,15 +92,6 @@ pub fn parse_color(hex: &str) -> Option<Color> {
     Some(Color::from_rgba8(byte(0)?, byte(2)?, byte(4)?, alpha))
 }
 
-/// A new opaque frame filled with `background` (its alpha is ignored: video has none).
-pub fn new_frame(width: u32, height: u32, background: Color) -> Option<Pixmap> {
-    let mut frame = Pixmap::new(width, height)?;
-    let mut opaque = background;
-    opaque.set_alpha(1.0);
-    frame.fill(opaque);
-    Some(frame)
-}
-
 /// Draws `source` into `frame` at `placement`, scaled bilinearly. Only the area
 /// the visual covers is painted, so a contain-fit visual keeps its letterbox.
 pub fn draw_visual(frame: &mut Pixmap, source: PixmapRef, placement: Placement) {
@@ -290,21 +281,10 @@ mod tests {
         pixmap
     }
 
-    fn black() -> Color {
-        Color::from_rgba8(0, 0, 0, 255)
-    }
-
-    #[test]
-    fn new_frame_is_filled_and_opaque() {
-        let frame = new_frame(4, 4, Color::from_rgba8(10, 20, 30, 0)).unwrap();
-        let p = frame.pixel(2, 2).unwrap();
-        assert_eq!((p.red(), p.green(), p.blue(), p.alpha()), (10, 20, 30, 255));
-    }
-
     #[test]
     fn cover_leaves_no_background_showing() {
         let source = solid(100, 100, RED);
-        let mut frame = new_frame(90, 160, black()).unwrap();
+        let mut frame = solid(90, 160, BLACK);
         let placement = place((100, 100), (90, 160), Fit::Cover, IDENTITY);
         draw_visual(&mut frame, source.as_ref(), placement);
         for (x, y) in [(0, 0), (89, 0), (0, 159), (89, 159), (45, 80)] {
@@ -315,7 +295,7 @@ mod tests {
     #[test]
     fn contain_leaves_a_letterbox() {
         let source = solid(100, 100, RED);
-        let mut frame = new_frame(90, 160, black()).unwrap();
+        let mut frame = solid(90, 160, BLACK);
         let placement = place((100, 100), (90, 160), Fit::Contain, IDENTITY);
         draw_visual(&mut frame, source.as_ref(), placement);
         assert_colour(px(&frame, 45, 5), BLACK, "top letterbox");
@@ -332,7 +312,7 @@ mod tests {
             (0.0, RED, BLUE, "centred: red then blue"),
             (1.0, BLUE, BLUE, "pan to right edge: only the blue half"),
         ] {
-            let mut frame = new_frame(100, 100, black()).unwrap();
+            let mut frame = solid(100, 100, BLACK);
             let placement = place((100, 100), (100, 100), Fit::Cover, view(2.0, x, 0.0));
             draw_visual(&mut frame, source.as_ref(), placement);
             assert_colour(px(&frame, 10, 50), left, &format!("{label}, left side"));
