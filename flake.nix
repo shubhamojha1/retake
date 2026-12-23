@@ -1,5 +1,5 @@
 {
-  description = "retake — Phoenix + Rust renderer + React; open-source AI video editor";
+  description = "retake — Phoenix + Rust renderer + React; AI video editor";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";

@@ -1,6 +1,6 @@
 # Retake
 
-Open-source, self-hostable AI video editor. Prompt → short vertical video using
+Private, self-hosted AI video editor. Prompt → short vertical video using
 any provider's API key; later, edits regenerate only what changed.
 Product: `docs/PRODUCT.md`. Roadmap: `docs/ROADMAP.md` (only Phase 1 is active).
 v1 plan: `docs/V1-PLAN.md`. Decisions: `DECISIONS.md`. Work queue:

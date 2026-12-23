@@ -12,7 +12,7 @@ After this pull request, one command makes a clip:
 just shot big-number --format horizontal --quality high
 ```
 
-The pull request also decides: our engine, or HyperFrames.
+The pull request also decides: our engine, or Remotion.
 
 ## 2. Scope
 
@@ -22,7 +22,7 @@ The pull request also decides: our engine, or HyperFrames.
 | New folder `engine/` (TypeScript) | The `motion` slot in `providers.toml` (A2) |
 | One template and five free code shots | Automatic use of free code (A6), the library (A6a) |
 | Two formats and three quality levels, for clips only | A horizontal final video (A1) |
-| A comparison with HyperFrames | Voice, captions and anchors |
+| A comparison with Remotion | Voice, captions and anchors |
 
 The output is a silent clip. The web app does not change.
 
@@ -104,11 +104,12 @@ Do these steps for each shot:
 
 - Measure the time for each frame: the template and the five shots, two formats, and the levels `draft`,
   `standard` and `high`.
-- Make the template and free code shot 1 with HyperFrames. Compare the quality, time, setup size,
+- Make the template and free code shot 1 with Remotion, in a separate test folder.
+  Test also if we can block its network access and keep the Chromium sandbox on. Compare the quality, time, setup size,
   repeatable output, and agreement with our contract.
 - Record the result and the decision in `DECISIONS.md` and `PROGRESS.md`.
 
-Limit the HyperFrames work to these two shots.
+Limit the Remotion work to these two shots. Delete the test folder if our engine wins.
 
 ## 5. Complete when
 
@@ -117,7 +118,7 @@ Limit the HyperFrames work to these two shots.
 3. The owner gives each free code shot a result: good, needs work, or not usable.
    Four of the five must be good after 3 versions or less.
 4. The cut between shots 1 and 2 looks continuous to the owner.
-5. The HyperFrames decision is in `DECISIONS.md`.
+5. The Remotion decision is in `DECISIONS.md`.
 
 If fewer than four shots are good, do not start A2. First try a stronger model or
 more library parts, and do the test again.
@@ -146,7 +147,7 @@ I measured these values on 2026-12-23: 4 CPU cores, no GPU, 1920x1080,
 | The Chromium sandbox does not start on the CI computer | Test this first, in Task 2. Do not turn the sandbox off for free code |
 | The Nix setup gets larger and CI gets slower | Measure the size and time. Use only the headless shell |
 | Frames are different on another computer | The tests compare two runs on the same computer. This agrees with decision D12 |
-| HyperFrames is better than our engine | Use it behind the same command. Tasks 1, 2, 4 and 5 stay useful |
+| Remotion is better than our engine | Use it behind the same command. Tasks 1, 2, 4 and 5 stay useful |
 
 ## 8. Pull requests after this one
 

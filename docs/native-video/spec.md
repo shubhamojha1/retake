@@ -96,8 +96,8 @@ Appendix A lists the files. These rules apply:
 1. clio is not in this repository. Ask the owner to copy each file.
 2. Put the copies in `vendor/clio/`. Use them only as a reference. Do not
    build them, and do not import them.
-3. The copies contain Remotion imports. Do not add Remotion to a
-   `package.json`. Delete `vendor/clio/` when milestone A2d is complete.
+3. The copies contain Remotion imports. Do not add Remotion to a production
+   `package.json`, unless A0 selects Remotion. Delete `vendor/clio/` when milestone A2d is complete.
 4. The owner wrote the clio code. Retake can use it under its own licence.
 5. The clio sound files came from a third party. Do not commit them until the
    owner confirms their licence.
@@ -241,13 +241,18 @@ Chromium version part of the Nix flake.
 
 Capture frames without loss. Use a near-lossless codec for the clips.
 
-Do not use Remotion as the base. Its licence requires payment from companies
-with more than 3 employees. Retake is open source, so its users would get this
-limit too. The clio components use Remotion only for a full-frame container,
-sequences, the current frame, images and audio. We replace these parts.
+**Our engine or Remotion.** An earlier draft rejected Remotion, because other users
+of Retake would get the limits of its licence. Now only the owner uses Retake.
+Remotion is free for one person and for companies with 3 or fewer employees, so it is
+possible again. The clio templates already use it. Milestone A0 compares the two and
+makes the decision. If Remotion wins, the port of the clio templates in A2 and A2c is
+much smaller, and section 5.1 changes.
 
-HyperFrames (HeyGen, Apache 2.0) has the same basic idea as this engine.
-Compare it with our engine in milestone A0 before we build more.
+If our engine wins, port the clio components. They use Remotion only for a full-frame container,
+sequences, the current frame, images and audio. Replace these parts.
+
+HyperFrames (HeyGen, Apache 2.0) has the same basic idea as this engine. It is a
+second choice if the two others are not good.
 
 ### 5.4 Check and repair loop
 
@@ -787,7 +792,7 @@ The table shows the recommended sequence.
 
 | ID | Work | Size | Complete when |
 |---|---|---|---|
-| A0 | Engine test. Compare our engine with HyperFrames | M | One template and five free code shots become clips in the two formats (see `pr-2.md`). The time for `standard` and `high` is measured. The decision is recorded |
+| A0 | Engine test. Compare our engine with Remotion | M | One template and five free code shots become clips in the two formats (see `pr-2.md`). The time for `standard` and `high` is measured. The decision is recorded |
 | A1 | Horizontal format, spec 0.3 | S | The current pipeline makes a horizontal video |
 | A3 | ElevenLabs adapter | S | Audio and word times come from one call |
 | A2 | Scene engine, `motion` slot, voice before visuals. Templates: Statement, BigNumber, Checklist and BarChart | L | A prompt makes a video with no stock footage |
@@ -915,7 +920,7 @@ here as a normal user. Test it first in PR #2.
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Is the engine a clip maker for the Rust renderer, or does it replace the renderer? | Clip maker (section 4) |
-| 4 | Our engine or HyperFrames? | Decide after A0 |
+| 4 | Our engine or Remotion? | Decide after A0 |
 | 6 | Do the ported templates use React? | Yes, in the templates only. The engine and free code do not use it |
 | 12 | What occurs when the pack voice and the profile voice are different? | The pack has priority (section 5.11) |
 | 15 | Is the repository private, or public with all rights reserved? | Private |
