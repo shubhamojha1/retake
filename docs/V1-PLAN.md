@@ -1,13 +1,13 @@
 # Retake v1 plan
 
-v1 = Phase 1 in `context/docs/ROADMAP.md`. Prompt in, 30-60 s vertical MP4 out
+v1 = Phase 1 in `docs/ROADMAP.md`. Prompt in, 30-60 s vertical MP4 out
 (voice-over, captions, stock visuals, music), BYO provider keys, free profile.
-Source material lives in `context/` (reference only). Our own versions of the
-project files are written fresh in the repo root.
+The original context pack (`context/`) was removed once its content had moved
+into the project files; it is in the git history.
 
 ## Decisions made so far
 
-Carried over unchanged from `context/DECISIONS.md`: D1-D8.
+Carried over unchanged from the context pack: D1-D8 (see `DECISIONS.md`).
 
 New (to be recorded as D9+ in `DECISIONS.md` during setup):
 
