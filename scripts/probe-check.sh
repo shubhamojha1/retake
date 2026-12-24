@@ -35,8 +35,8 @@ check() { # name expected actual
 }
 field() { jq -r ".streams[0].$1" <<<"$probe"; }
 
-check width 1080 "$(field width)"
-check height 1920 "$(field height)"
+check width "$(jq .output.width "$spec")" "$(field width)"
+check height "$(jq .output.height "$spec")" "$(field height)"
 check codec h264 "$(field codec_name)"
 check pix_fmt yuv420p "$(field pix_fmt)"
 check r_frame_rate "$fps/1" "$(field r_frame_rate)"

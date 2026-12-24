@@ -50,8 +50,16 @@ impl Encoder {
                 .arg(audio::filter(audio, total_secs))
                 .args(["-map", "0:v", "-map", "[aout]"]);
         }
+        // HD players expect BT.709. Without this FFmpeg converts with BT.601 and does not say so,
+        // and every colour is shown slightly wrong.
+        command.args([
+            "-vf",
+            "scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,\
+             format=yuv420p,\
+             setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
+        ]);
         command.args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"]);
-        command.args(["-pix_fmt", "yuv420p", "-movflags", "+faststart"]);
+        command.args(["-movflags", "+faststart"]);
         if !audio.is_empty() {
             command.args(["-c:a", "aac", "-b:a", "128k", "-shortest"]);
         }

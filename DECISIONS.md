@@ -221,3 +221,16 @@ blocking together, because request blocking alone let WebSocket and WebRTC out (
 WebGL runs on SwiftShader, so the picture does not depend on the computer's GPU.
 **Cost:** Chromium in the Nix shell (about 320 MB); no root, and on Ubuntu 24.04 a sysctl for user
 namespaces (CI sets it); software WebGL is slow for large scenes (see PROGRESS.md).
+
+## D29. Two frame sizes, chosen in the brief; the MP4 is BT.709
+`Retake.Format` is the one place that maps `vertical` and `horizontal` to a frame size and a
+picture orientation. The spec stores only the size, so the renderer does not know the names. The
+schema permits each side separately; the rule that the pair is one of the two sizes is a semantic
+rule, because JSON Schema would report it as an unreadable `oneOf`. Image requests say
+`orientation` only for a horizontal video, so cached vertical pictures stay valid. The renderer
+now converts to BT.709 and writes the tags; before, FFmpeg used BT.601 without saying so, and
+#22C55E was shown as #15AE5B. A clip that does not name its matrix is read as BT.709 from 720 lines
+(its short side) and as BT.601 below.
+**Cost:** every video rendered again differs in colour from the old one. One more `ffprobe` per
+clip. An untagged clip that breaks the usual rule is shown slightly wrong. FLUX.1 schnell makes only
+square pictures, so a horizontal video crops their top and bottom.

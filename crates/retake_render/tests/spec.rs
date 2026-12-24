@@ -93,16 +93,16 @@ fn spec_rejects_wrong_type() {
 #[test]
 fn spec_rejects_unsupported_version() {
     let mut spec = minimal();
-    spec["spec_version"] = json!("0.3");
+    spec["spec_version"] = json!("0.9");
     let err = parse(&spec).unwrap_err();
     assert!(err.to_string().contains("spec_version"), "{err}");
 }
 
 #[test]
 fn spec_rejects_the_previous_version() {
-    // Elixir migrates 0.1 specs before rendering; the renderer only reads the current format.
+    // Elixir migrates older specs before rendering; the renderer only reads the current format.
     let mut spec = minimal();
-    spec["spec_version"] = json!("0.1");
+    spec["spec_version"] = json!("0.2");
     let err = parse(&spec).unwrap_err();
     assert!(err.to_string().contains("spec_version"), "{err}");
 }

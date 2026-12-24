@@ -9,6 +9,13 @@ export const LENGTHS = [
   { label: '90 s', ms: 90_000 },
 ]
 
+export type Format = 'vertical' | 'horizontal'
+
+export const FORMATS: { label: string; value: Format }[] = [
+  { label: '9:16 vertical', value: 'vertical' },
+  { label: '16:9 horizontal', value: 'horizontal' },
+]
+
 export const DEFAULT_LENGTH_MS = 45_000
 
 /** "" means no tone asked for. */
@@ -36,11 +43,13 @@ export interface BriefForm {
   prompt: string
   lengthMs: number
   tone: string
+  format: Format
 }
 
 export interface BriefBody {
   prompt: string
   target_duration_ms: number
+  format: Format
   tone?: string
 }
 
@@ -53,16 +62,20 @@ export function promptProblem(prompt: string): string | null {
 }
 
 export function buildBrief(form: BriefForm): BriefBody {
-  const body: BriefBody = { prompt: form.prompt.trim(), target_duration_ms: form.lengthMs }
+  const body: BriefBody = { prompt: form.prompt.trim(), target_duration_ms: form.lengthMs, format: form.format }
   if (form.tone !== '') body.tone = form.tone
   return body
 }
 
 /** The request that would make a video again, from the brief the server kept; null if it has no prompt. */
-export function retryBrief(brief: { prompt?: string; target_duration_ms?: number; tone?: string }): BriefBody | null {
+export function retryBrief(brief: { prompt?: string; target_duration_ms?: number; tone?: string; format?: Format }): BriefBody | null {
   if (!brief.prompt) return null
 
-  const body: BriefBody = { prompt: brief.prompt, target_duration_ms: brief.target_duration_ms ?? DEFAULT_LENGTH_MS }
+  const body: BriefBody = {
+    prompt: brief.prompt,
+    target_duration_ms: brief.target_duration_ms ?? DEFAULT_LENGTH_MS,
+    format: brief.format ?? 'vertical',
+  }
   if (brief.tone) body.tone = brief.tone
   return body
 }

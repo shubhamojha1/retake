@@ -9,7 +9,8 @@ defmodule Retake.Pipeline.Stock do
   a download of the chosen file. The search tries videos first and photos only if no
   video is usable; if the query finds nothing it is retried with its first two words.
 
-  Choosing among candidates, best first: a portrait file beats a landscape one, then a
+  Choosing among candidates, best first: a file that lies the way the video does (`:format`) beats
+  one that does not, then a
   clip long enough for the narration beats a short one, then the provider's own ranking.
   Within a candidate the smallest file at least `:min_width` (default 1080) on its short
   side is used, else the largest available. A clip shorter than the narration is still
@@ -19,6 +20,7 @@ defmodule Retake.Pipeline.Stock do
   """
 
   alias Retake.Cache.Entry
+  alias Retake.Format
   alias Retake.Providers.Client
 
   @words_per_second 2.5
@@ -43,7 +45,8 @@ defmodule Retake.Pipeline.Stock do
 
     context = %{
       needed_ms: needed_ms(scene.narration),
-      min_width: Keyword.get(opts, :min_width, @default_min_width)
+      min_width: Keyword.get(opts, :min_width, @default_min_width),
+      format: Keyword.get(opts, :format, Format.default())
     }
 
     try_queries(client, queries, queries, context)
@@ -80,7 +83,7 @@ defmodule Retake.Pipeline.Stock do
   # --- searching ----------------------------------------------------------------------
 
   defp candidate(client, query, context) do
-    with {:ok, videos} <- search(client, "video", query) do
+    with {:ok, videos} <- search(client, "video", query, context) do
       case pick(videos, "video", context) do
         nil -> photo(client, query, context)
         pick -> {:ok, pick}
@@ -89,7 +92,7 @@ defmodule Retake.Pipeline.Stock do
   end
 
   defp photo(client, query, context) do
-    with {:ok, photos} <- search(client, "photo", query) do
+    with {:ok, photos} <- search(client, "photo", query, context) do
       case pick(photos, "photo", context) do
         nil -> :none
         pick -> {:ok, pick}
@@ -97,12 +100,12 @@ defmodule Retake.Pipeline.Stock do
     end
   end
 
-  defp search(client, kind, query) do
+  defp search(client, kind, query, context) do
     request = %{
       "action" => "search",
       "kind" => kind,
       "query" => query,
-      "orientation" => "portrait"
+      "orientation" => Format.orientation(context.format)
     }
 
     case Client.call(client, :stock, request) do
@@ -159,11 +162,13 @@ defmodule Retake.Pipeline.Stock do
 
   defp pixels(file), do: file["width"] * file["height"]
 
-  # Lower sorts first: portrait, then long enough, then the provider's order.
+  # Lower sorts first: the video's orientation (a square file is fine), then long enough, then
+  # the provider's order.
   defp score(%{candidate: candidate, file: file, rank: rank}, context) do
-    portrait? = file["height"] >= file["width"]
+    {width, height} = {file["width"], file["height"]}
+    fits? = width == height or Format.fits?(context.format, width, height)
     long_enough? = candidate["kind"] == "photo" or candidate["duration_ms"] >= context.needed_ms
-    {not portrait?, not long_enough?, rank}
+    {not fits?, not long_enough?, rank}
   end
 
   # --- downloading and describing ---------------------------------------------------------

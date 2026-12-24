@@ -149,6 +149,12 @@
       "state": "passing"
     },
     {
+      "id": "F20-two-formats",
+      "behavior": "A brief has a format: vertical (1080x1920, the default) or horizontal (1920x1080). The script, the stock search, the generated pictures, the spec (0.3), the renderer and the web page follow it. The MP4 is BT.709 and says so, so colours are shown correctly. Milestone A1 of docs/native-video/spec.md; the 3-minute limit has not changed.",
+      "verification": "just test",
+      "state": "passing"
+    },
+    {
       "id": "F17-generated-video",
       "behavior": "Scenes can get a generated video clip: a video capability and an adapter that submits a generation job and polls for the result (hosted API, or a local model if the GPU is free), cached by request hash, with cost estimate before the run and budget caps; a clip shorter than its scene follows the held-last-frame rule (D13).",
       "verification": "cd api && mix test test/retake/providers test/retake/pipeline",

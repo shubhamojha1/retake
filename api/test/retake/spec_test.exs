@@ -22,23 +22,38 @@ defmodule Retake.SpecTest do
   describe "example specs" do
     for name <- ["minimal.json", "explainer.json"] do
       test "#{name} is valid" do
-        assert {:ok, %{"spec_version" => "0.2"}} = Spec.validate(example(unquote(name)))
+        assert {:ok, %{"spec_version" => "0.3"}} = Spec.validate(example(unquote(name)))
       end
     end
   end
 
   describe "versions" do
-    test "a 0.1 spec is migrated to 0.2" do
+    test "a 0.1 spec is migrated to 0.3" do
       old = "minimal.json" |> example() |> set(["spec_version"], "0.1")
-      assert {:ok, %{"spec_version" => "0.2"}} = Spec.validate(old)
+      assert {:ok, %{"spec_version" => "0.3"}} = Spec.validate(old)
     end
 
     test "migrate/1 changes only the version of a 0.1 spec and leaves anything else alone" do
       old = "minimal.json" |> example() |> set(["spec_version"], "0.1")
 
-      assert Spec.migrate(old) == set(old, ["spec_version"], "0.2")
+      assert Spec.migrate(old) == set(old, ["spec_version"], "0.3")
       assert Spec.migrate(%{"spec_version" => "9.9"}) == %{"spec_version" => "9.9"}
       assert Spec.migrate("not a map") == "not a map"
+    end
+
+    test "the output is vertical or horizontal, and nothing else" do
+      size = fn w, h ->
+        "minimal.json"
+        |> example()
+        |> set(["output", "width"], w)
+        |> set(["output", "height"], h)
+        |> Spec.validate()
+      end
+
+      assert {:ok, _} = size.(1080, 1920)
+      assert {:ok, _} = size.(1920, 1080)
+      assert {:error, [%{path: "/output", rule: :output_size}]} = size.(1080, 1080)
+      assert {:error, _} = size.(1280, 720)
     end
 
     test "a scene's intent may carry an image_prompt" do
@@ -90,7 +105,7 @@ defmodule Retake.SpecTest do
     end
 
     test "an unknown spec_version is rejected" do
-      result = "minimal.json" |> example() |> set(["spec_version"], "0.3") |> Spec.validate()
+      result = "minimal.json" |> example() |> set(["spec_version"], "0.9") |> Spec.validate()
       assert_error(result, "/spec_version", :schema)
     end
 

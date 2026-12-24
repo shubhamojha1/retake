@@ -56,6 +56,7 @@ defmodule RetakeWeb.VideoControllerTest do
         post(conn, ~p"/api/videos", %{
           "prompt" => "Tea",
           "tone" => "calm",
+          "format" => "horizontal",
           "profile" => "free",
           "admin" => true
         })
@@ -63,7 +64,7 @@ defmodule RetakeWeb.VideoControllerTest do
       assert %{"data" => %{"id" => id, "brief" => brief, "profile" => "free"}} =
                json_response(conn, 202)
 
-      assert brief == %{"prompt" => "Tea", "tone" => "calm"}
+      assert brief == %{"prompt" => "Tea", "tone" => "calm", "format" => "horizontal"}
       assert Videos.get(id).profile == "free"
     end
 

@@ -178,6 +178,25 @@ defmodule Retake.Pipeline.ScriptTest do
       assert system =~ "middle half"
     end
 
+    test "a horizontal video is asked for as one", %{client: client} do
+      replies([reply(script_json())])
+      {:ok, _} = Script.generate(client, Map.put(@brief, :format, "horizontal"))
+
+      [request] = requests()
+      system = request["messages"] |> hd() |> Map.fetch!("content")
+      assert system =~ "horizontal YouTube videos"
+      assert system =~ "horizontal composition"
+      assert system =~ "top and bottom get cropped"
+      refute system =~ "vertical"
+    end
+
+    test "an unknown format is refused", %{client: client} do
+      assert {:error, {:invalid_brief, [reason]}} =
+               Script.generate(client, Map.put(@brief, :format, "square"))
+
+      assert reason =~ "format"
+    end
+
     test "one style for the whole video is added to every image prompt", %{client: client} do
       scenes = [
         scene(1, %{"image_prompt" => "A dim room."}),

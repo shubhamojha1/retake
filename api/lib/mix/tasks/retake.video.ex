@@ -18,6 +18,7 @@ defmodule Mix.Tasks.Retake.Video do
   Options:
 
     * `--seconds N`       target length in seconds (default 45)
+    * `--format NAME`     `vertical` (1080x1920, the default) or `horizontal` (1920x1080)
     * `--language CODE`, `--tone TEXT`, `--audience TEXT`
     * `--profile NAME`, `--config PATH` as for `mix help retake.script`
     * `--output PATH`     where to write the MP4 (default `.retake/out/<video id>.mp4`)
@@ -36,6 +37,7 @@ defmodule Mix.Tasks.Retake.Video do
 
   @switches [
     seconds: :integer,
+    format: :string,
     language: :string,
     tone: :string,
     audience: :string,
@@ -108,6 +110,7 @@ defmodule Mix.Tasks.Retake.Video do
       language: opts[:language],
       tone: opts[:tone],
       audience: opts[:audience],
+      format: opts[:format],
       target_duration_ms: opts[:seconds] && opts[:seconds] * 1000
     }
     |> Enum.reject(fn {_key, value} -> is_nil(value) end)

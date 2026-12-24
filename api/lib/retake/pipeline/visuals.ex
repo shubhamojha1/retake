@@ -18,6 +18,7 @@ defmodule Retake.Pipeline.Visuals do
   Talks to providers only through `Retake.Providers.Client` (via the two steps it joins).
   """
 
+  alias Retake.Format
   alias Retake.CLI
   alias Retake.Pipeline.{Images, Stock}
   alias Retake.Providers
@@ -34,7 +35,7 @@ defmodule Retake.Pipeline.Visuals do
   @doc """
   Finds or makes the picture for `scene` (`%{narration, visual_query}` and optionally
   `image_prompt`, as `Retake.Pipeline.Script` returns them). `stock_opts` go to
-  `Retake.Pipeline.Stock.find/3`.
+  `Retake.Pipeline.Stock.find/3`; its `:format` also shapes a generated picture.
 
   Returns `{:ok, found}`, or the stock step's error (`{:no_stock_found, queries}` or a provider
   error) when no picture could be had at all.
@@ -55,7 +56,7 @@ defmodule Retake.Pipeline.Visuals do
   end
 
   defp generated_or_stock(client, scene, stock_opts) do
-    case Images.generate(client, scene) do
+    case Images.generate(client, scene, Keyword.get(stock_opts, :format, Format.default())) do
       {:ok, %{asset: asset, prompt: prompt, warnings: warnings}} ->
         {:ok,
          %{

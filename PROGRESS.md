@@ -378,3 +378,20 @@ Comparison with Remotion 4.0.551, on the same computer:
 
 Recommendation: our engine, because free code comes from a model. Draw with several pages at the
 same time in a later milestone, as Remotion does.
+
+## F20. Vertical and horizontal videos, correct colours (passing, 2026-12-24)
+
+A brief has a `format`: `vertical` (default) or `horizontal`. It is in the web page, in the API and in
+`mix retake.video --format horizontal "..."`. It changes the script prompt, the stock search, the
+generated pictures, the frame size and the captions setting. Spec 0.3; 0.1 and 0.2 specs are migrated.
+The renderer converts to BT.709 and writes the tags (D29). A test sends #22C55E through a picture, an
+untagged HD clip and a tagged BT.601 clip, and it comes out within 5 levels of 255.
+
+Also: `engine/shots/azure-dns/thumbnail.ts`, and the facts for the first real video in
+`docs/native-video/first-video.md`.
+
+Verified: `just check`, and the Rust, Elixir, web and engine suites in the Nix shell, from a clean
+copy. The two new choices in the web page were looked at in a browser with a fake API. Not tested: a
+horizontal video with the real providers.
+
+Open: the 3-minute limit is the same for the two formats. Long videos come in pull request #7.

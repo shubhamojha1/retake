@@ -220,6 +220,15 @@ defmodule Retake.Providers.Adapters.CloudflareWorkersAIImageTest do
       assert Flux.normalize_request(portrait(), once) == once
     end
 
+    test "an orientation turns the provider's size and is not sent" do
+      ask = fn way ->
+        Flux.normalize_request(portrait(), %{"prompt" => "p", "orientation" => way})
+      end
+
+      assert ask.("landscape") == %{"prompt" => "p", "width" => 1344, "height" => 768}
+      assert ask.("portrait") == %{"prompt" => "p", "width" => 768, "height" => 1344}
+    end
+
     test "is a multipart form with the prompt and the size, and no steps" do
       serve(image_reply(Images.jpeg(768, 1344)))
       p = portrait()

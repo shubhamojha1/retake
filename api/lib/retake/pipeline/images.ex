@@ -6,14 +6,15 @@ defmodule Retake.Pipeline.Images do
 
   The asset's size is read from the stored bytes, and its provenance (source `generated`, the
   provider, the model, the prompt, the cost) comes from the cache entry, so the spec says how
-  every picture was made (AGENTS.md rule 4). A picture that is not portrait is still usable, but
-  the video is 9:16 and the renderer fits it with `cover`, so its sides are cropped: that is
-  reported as a warning.
+  every picture was made (AGENTS.md rule 4). A picture that does not lie the way the video does is
+  still usable, but the renderer fits it with `cover`, so its edges are cropped: that is reported
+  as a warning.
 
   Talks to providers only through `Retake.Providers.Client`.
   """
 
   alias Retake.Cache.Entry
+  alias Retake.Format
   alias Retake.Media.Image
   alias Retake.Providers.Client
   alias Retake.Storage
@@ -22,7 +23,7 @@ defmodule Retake.Pipeline.Images do
 
   @doc """
   Makes the image for `scene` (a map with an `:image_prompt`, as `Retake.Pipeline.Script`
-  returns it).
+  returns it), for a video in `format`.
 
   Returns `{:ok, %{asset: asset, prompt: prompt, warnings: warnings}}` where `asset` is a spec
   asset (string keys), or an error: what `Retake.Providers.Client.call/4` returns
@@ -30,12 +31,18 @@ defmodule Retake.Pipeline.Images do
   `{:bad_image, reason}` when the stored bytes are not an image, or
   `{:unexpected_image_result, result}`.
   """
-  @spec generate(Client.t(), %{required(:image_prompt) => String.t(), optional(atom()) => term()}) ::
+  @spec generate(
+          Client.t(),
+          %{required(:image_prompt) => String.t(), optional(atom()) => term()},
+          Format.t()
+        ) ::
           {:ok, generated()} | {:error, term()}
-  def generate(%Client{} = client, %{image_prompt: prompt}) when is_binary(prompt) do
-    case Client.call(client, :image, %{"prompt" => prompt}) do
+  def generate(client, scene, format \\ Format.default())
+
+  def generate(%Client{} = client, %{image_prompt: prompt}, format) when is_binary(prompt) do
+    case Client.call(client, :image, request(prompt, format)) do
       {:ok, %Entry{result: {:asset, ref}} = entry, _outcome} ->
-        describe(client, entry, ref, prompt)
+        describe(client, entry, ref, prompt, format)
 
       {:ok, entry, _outcome} ->
         {:error, {:unexpected_image_result, entry.result}}
@@ -45,10 +52,16 @@ defmodule Retake.Pipeline.Images do
     end
   end
 
-  defp describe(client, entry, ref, prompt) do
+  # Portrait is what the providers are configured for, so only the other way needs saying.
+  defp request(prompt, "vertical"), do: %{"prompt" => prompt}
+
+  defp request(prompt, format),
+    do: %{"prompt" => prompt, "orientation" => Format.orientation(format)}
+
+  defp describe(client, entry, ref, prompt, format) do
     with {:ok, bytes} <- Storage.fetch(client.storage, ref.uri),
          {:ok, info} <- dimensions(bytes) do
-      {:ok, %{asset: asset(entry, ref, info), prompt: prompt, warnings: warnings(info)}}
+      {:ok, %{asset: asset(entry, ref, info), prompt: prompt, warnings: warnings(info, format)}}
     end
   end
 
@@ -70,9 +83,11 @@ defmodule Retake.Pipeline.Images do
     }
   end
 
-  defp warnings(%{width: width, height: height}) when width >= height do
-    ["the image is #{width}x#{height}, not portrait: the video crops its sides to fit 9:16"]
+  defp warnings(%{width: width, height: height}, format) do
+    if Format.fits?(format, width, height),
+      do: [],
+      else: [
+        "the image is #{width}x#{height}, not #{Format.orientation(format)}: the video crops its edges"
+      ]
   end
-
-  defp warnings(_info), do: []
 end

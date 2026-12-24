@@ -62,7 +62,7 @@ export default function Result({ video }: { video: Video }) {
                 controls
                 playsInline
                 preload="metadata"
-                className="aspect-[9/16] w-[360px] max-w-full rounded-3xl border border-line bg-black"
+                className={`${video.brief.format === 'horizontal' ? 'aspect-video w-[640px]' : 'aspect-[9/16] w-[360px]'} max-w-full rounded-3xl border border-line bg-black`}
               />
             )}
           </section>

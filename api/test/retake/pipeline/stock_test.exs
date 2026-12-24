@@ -239,6 +239,17 @@ defmodule Retake.Pipeline.StockTest do
                Storage.content_hash("bytes of https://cdn.test/portrait.mp4")
     end
 
+    test "a horizontal video asks for landscape and prefers it", %{client: client} do
+      portrait = video(1, [file(1080, 1920, "https://cdn.test/p.mp4")], duration_ms: 20_000)
+      landscape = video(2, [file(1920, 1080, "https://cdn.test/l.mp4")], duration_ms: 20_000)
+      serve(%{{"video", @query} => [portrait, landscape]})
+
+      {:ok, %{asset: asset}} = Stock.find(client, @scene, format: "horizontal")
+
+      assert asset["content_hash"] == Storage.content_hash("bytes of https://cdn.test/l.mp4")
+      assert [%{"orientation" => "landscape"} | _] = calls()
+    end
+
     test "prefers a clip long enough for the narration", %{client: client} do
       short = video(1, [file(1080, 1920, "https://cdn.test/short.mp4")], duration_ms: 3_000)
       long = video(2, [file(1080, 1920, "https://cdn.test/long.mp4")], duration_ms: 12_000)

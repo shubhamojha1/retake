@@ -78,7 +78,7 @@ defmodule Retake.Videos.Runner do
   defp new_state(video), do: %{video: video, progress: video.progress, saved: 0}
 
   defp brief(%Video{brief: stored}) do
-    for key <- ~w(prompt target_duration_ms language tone audience)a,
+    for key <- ~w(prompt target_duration_ms language tone audience format)a,
         value = Map.get(stored, Atom.to_string(key)),
         into: %{},
         do: {key, value}

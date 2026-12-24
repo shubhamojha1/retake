@@ -1,7 +1,7 @@
 # Retake
 
 A self-hostable AI video generator: type a prompt, get a short vertical
-(1080×1920) MP4 with narration, using your own provider API keys.
+(1080×1920) or horizontal (1920×1080) MP4 with narration, using your own provider API keys.
 
 **Status: early prototype.** Prompt to MP4 works end to end. The renderer
 draws hard cuts only, with no captions, text overlays or music yet. Editing a

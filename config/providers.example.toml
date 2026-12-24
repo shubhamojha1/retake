@@ -167,7 +167,7 @@ path = "./fixtures/stock"
 # Neurons (it depends on how tiles are counted), so 30 to 90 a day on the free plan; the limit
 # below is the cautious end. Read your real usage in the Cloudflare dashboard and adjust. For
 # cheaper, softer pictures use width = 768 and height = 1344. When this runs out or fails,
-# the square FLUX.1 model below takes over.
+# the square FLUX.1 model below takes over. For a horizontal video the two sides are exchanged.
 [providers.cloudflare-flux2]
 capability = "image"
 adapter = "cloudflare_workers_ai_image"

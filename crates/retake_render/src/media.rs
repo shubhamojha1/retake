@@ -66,6 +66,23 @@ pub struct VideoSource {
     ended: bool,
 }
 
+/// Which matrix the clip's colours were made with, as FFmpeg's scale filter names it. Many clips do
+/// not say; the usual rule is then BT.709 for HD and BT.601 for smaller ones.
+fn color_matrix(path: &Path, short_side: u32) -> &'static str {
+    let tagged = Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0"])
+        .args(["-show_entries", "stream=color_space", "-of", "csv=p=0"])
+        .arg(path)
+        .output()
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .unwrap_or_default();
+    match tagged.as_str() {
+        "" | "unknown" | "N/A" if short_side >= 720 => "bt709",
+        "" | "unknown" | "N/A" => "bt601",
+        _ => "auto",
+    }
+}
+
 impl VideoSource {
     pub fn open(
         id: &str,
@@ -78,7 +95,10 @@ impl VideoSource {
         let frame =
             Pixmap::new(width, height).ok_or_else(|| asset_error(id, "video has zero size"))?;
         let seek = format!("{:.3}", trim_start_ms as f64 / 1000.0);
-        let filter = format!("fps={fps},scale={width}:{height}");
+        let filter = format!(
+            "fps={fps},scale={width}:{height}:in_color_matrix={}:flags=bicubic+accurate_rnd+full_chroma_int",
+            color_matrix(path, width.min(height))
+        );
 
         let mut child = Command::new("ffmpeg")
             .args(["-v", "error", "-nostdin", "-ss"])
