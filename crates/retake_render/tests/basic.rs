@@ -44,7 +44,7 @@ fn options(output: PathBuf) -> Options {
 fn probe(video: &Path) -> Value {
     let out = Command::new("ffprobe")
         .args(["-v", "error", "-select_streams", "v:0", "-show_entries"])
-        .arg("stream=width,height,codec_name,pix_fmt,r_frame_rate,nb_frames")
+        .arg("stream=width,height,codec_name,pix_fmt,r_frame_rate,nb_frames,color_space,color_primaries,color_transfer,color_range")
         .args(["-of", "json"])
         .arg(video)
         .output()
@@ -79,6 +79,121 @@ fn basic_renders_every_visual_type_to_a_1080x1920_mp4() {
     assert_eq!(stream["pix_fmt"], "yuv420p");
     assert_eq!(stream["r_frame_rate"], "30/1");
     assert_eq!(stream["nb_frames"], expected_frames.to_string());
+}
+
+#[test]
+fn basic_renders_a_1920x1080_mp4() {
+    let path = repo_root().join("fixtures/specs/horizontal.json");
+    let mut value: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for scene in value["scenes"].as_array_mut().unwrap() {
+        scene["duration_ms"] = json!(300);
+    }
+    let spec = Spec::from_json(&value.to_string()).unwrap();
+
+    let output = out_dir("basic-horizontal").join("out.mp4");
+    render::render(&spec, &options(output.clone()), &mut |_, _| {}).expect("render succeeds");
+
+    let probed = probe(&output);
+    let stream = &probed["streams"][0];
+    assert_eq!(stream["width"], 1920);
+    assert_eq!(stream["height"], 1080);
+    for (key, tag) in [
+        ("color_space", "bt709"),
+        ("color_primaries", "bt709"),
+        ("color_transfer", "bt709"),
+        ("color_range", "tv"),
+    ] {
+        assert_eq!(stream[key], tag, "{key}");
+    }
+}
+
+/// A flat colour must come out as itself, from a picture and from a clip, whatever the clip's own
+/// colour matrix is.
+#[test]
+fn basic_keeps_colours() {
+    let dir = out_dir("basic-colours");
+    let run = |args: &[&str]| {
+        let out = Command::new("ffmpeg").args(args).output().unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        out.stdout
+    };
+    let make = |name: &str, matrix: &str, tags: &[&str]| {
+        let path = dir.join(name);
+        let filter = format!("format=rgb24,scale=out_color_matrix={matrix}:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p");
+        let source = "color=c=0x22C55E:s=720x1280:d=1:r=30";
+        let mut args = vec![
+            "-v", "error", "-y", "-f", "lavfi", "-i", source, "-vf", &filter,
+        ];
+        args.extend(tags);
+        args.push(path.to_str().unwrap());
+        run(&args);
+        path
+    };
+    let picture = dir.join("flat.png");
+    let source = "color=c=0x22C55E:s=720x1280,format=rgb24";
+    run(&[
+        "-v",
+        "error",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        source,
+        "-frames:v",
+        "1",
+        picture.to_str().unwrap(),
+    ]);
+    let untagged_hd = make("hd.mp4", "bt709", &[]);
+    let tagged_601 = make("sd.mp4", "bt601", &["-colorspace", "smpte170m"]);
+
+    for (id, scene, path) in [
+        ("img-sea", 0, &picture),
+        ("vid-clip", 1, &untagged_hd),
+        ("vid-clip", 1, &tagged_601),
+    ] {
+        let mut value = short_cuts();
+        value["assets"][id]["uri"] = json!(format!("file://{}", path.display()));
+        value["scenes"] = json!([value["scenes"][scene]]);
+        value["scenes"][0]["visual"]["trim_start_ms"] = json!(0);
+        if id == "img-sea" {
+            value["scenes"][0]["visual"]
+                .as_object_mut()
+                .unwrap()
+                .remove("trim_start_ms");
+        }
+        value["scenes"][0]["transition_in"] = Value::Null;
+        let spec = Spec::from_json(&value.to_string()).unwrap();
+        let output = dir.join("out.mp4");
+        render::render(&spec, &options(output.clone()), &mut |_, _| {}).unwrap();
+
+        let filter = "crop=2:2:540:960,format=rgb24";
+        let raw = run(&[
+            "-v",
+            "error",
+            "-i",
+            output.to_str().unwrap(),
+            "-frames:v",
+            "1",
+            "-vf",
+            filter,
+            "-f",
+            "rawvideo",
+            "-",
+        ]);
+        for (got, want) in raw.iter().zip([0x22u8, 0xC5, 0x5E]) {
+            // Two trips through 8-bit YUV cost a few levels; a wrong matrix costs 13 or more.
+            assert!(
+                got.abs_diff(want) <= 5,
+                "{}: {:x?}",
+                path.display(),
+                &raw[..3]
+            );
+        }
+    }
 }
 
 #[test]

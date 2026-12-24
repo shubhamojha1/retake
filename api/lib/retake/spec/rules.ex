@@ -3,7 +3,7 @@ defmodule Retake.Spec.Rules do
   Semantic rules the JSON Schema cannot express (`spec/SPEC.md`, "Checks beyond
   the JSON Schema"). Assumes the shape is already valid.
 
-  Implemented: asset ids exist, voice-over fits its scene, transition shorter
+  Implemented: the output is one of the two frame sizes, asset ids exist, voice-over fits its scene, transition shorter
   than both neighbouring scenes, words in order and inside the audio. The other
   rules are listed under F01 `deferred_rules` in `features.json`.
   """
@@ -12,10 +12,19 @@ defmodule Retake.Spec.Rules do
 
   @spec check(Retake.Spec.t()) :: [Retake.Spec.error()]
   def check(spec) do
-    asset_not_found(spec) ++
+    output_size(spec) ++
+      asset_not_found(spec) ++
       voiceover_too_long(spec) ++
       transition_too_long(spec) ++
       word_errors(spec)
+  end
+
+  defp output_size(%{"output" => %{"width" => width, "height" => height}}) do
+    if {width, height} in Retake.Format.sizes(),
+      do: [],
+      else: [
+        error("/output", :output_size, "#{width}x#{height} is not 1080x1920 or 1920x1080")
+      ]
   end
 
   defp indexed_scenes(spec), do: Enum.with_index(spec["scenes"])

@@ -73,7 +73,7 @@ defmodule Retake.Pipeline do
     with {:ok, brief} <- step(:brief, nil, emit, fn -> Script.normalize_brief(brief) end),
          {:ok, script} <-
            step(:script, nil, emit, fn -> Script.generate(client, brief) end, &script_detail/1),
-         {:ok, parts} <- prepare_scenes(client, script, emit, opts),
+         {:ok, parts} <- prepare_scenes(client, script, emit, with_format(opts, brief.format)),
          {:ok, spec, assemble_warnings} <-
            step(:assemble, nil, emit, fn ->
              Assemble.build(%{id: id, brief: brief, script: script, scenes: parts})
@@ -86,6 +86,10 @@ defmodule Retake.Pipeline do
       {:ok, %{id: id, spec: spec, output: rendered.path, warnings: warnings}}
     end
   end
+
+  # The picture step needs to know which way the video lies.
+  defp with_format(opts, format),
+    do: Keyword.update(opts, :stock, [format: format], &Keyword.put(&1, :format, format))
 
   # --- the scenes, in parallel ---------------------------------------------------------------------
 

@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["spec_version", "id", "title", "brief", "output", "assets", "scenes", "captions", "music"],
   "properties": {
-    "spec_version": { "const": "0.2" },
+    "spec_version": { "const": "0.3" },
     "id": { "$ref": "#/$defs/id" },
     "title": { "type": "string", "minLength": 1, "maxLength": 200 },
 
@@ -30,8 +30,8 @@
       "additionalProperties": false,
       "required": ["width", "height", "fps"],
       "properties": {
-        "width": { "const": 1080 },
-        "height": { "const": 1920 },
+        "width": { "enum": [1080, 1920] },
+        "height": { "enum": [1920, 1080] },
         "fps": { "enum": [24, 25, 30] },
         "background": { "$ref": "#/$defs/color" }
       }

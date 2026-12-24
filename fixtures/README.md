@@ -20,6 +20,7 @@ specs follow the same grid, so they match the audio exactly.
 ## specs/
 
 - `minimal.json`: one image scene with a voice-over.
+- `horizontal.json`: the scenes of `cuts.json` in a 1920x1080 frame.
 - `cuts.json`: image with Ken Burns, trimmed clip, letterboxed landscape image,
   and a clip that ends before its scene (last frame held). Plain cuts, no audio.
   The renderer's F03 verification spec: 9500 ms, 285 frames at 30 fps.

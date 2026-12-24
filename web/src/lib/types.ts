@@ -1,3 +1,5 @@
+import type { Format } from './brief.ts'
+
 // The shapes the API sends (api/lib/retake_web/controllers/video_json.ex and
 // api/lib/retake/videos/progress.ex). Only the parts the pages use.
 
@@ -67,7 +69,7 @@ export interface Spec {
 export interface Video {
   id: string
   status: VideoStatus
-  brief: { prompt?: string; target_duration_ms?: number; tone?: string }
+  brief: { prompt?: string; target_duration_ms?: number; tone?: string; format?: Format }
   profile: string | null
   title: string | null
   progress: Progress

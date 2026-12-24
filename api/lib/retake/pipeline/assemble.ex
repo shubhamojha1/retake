@@ -7,7 +7,8 @@ defmodule Retake.Pipeline.Assemble do
 
       %{
         id: "v-1a2b3c",                                  # the video's id (a spec id)
-        brief: %{prompt: .., target_duration_ms: .., language: .., tone: .., audience: ..},
+        brief: %{prompt: .., target_duration_ms: .., language: .., tone: .., audience: ..,
+                 format: "vertical" | "horizontal"},
         script: %{title: .., scenes: [%{narration, visual_query, image_prompt, on_screen_text}]},
         scenes: [%{visual: %{asset: ..}, voice: %{asset: .., voiceover: .., duration_ms: ..}}]
       }
@@ -22,12 +23,13 @@ defmodule Retake.Pipeline.Assemble do
     * a still image gets a slow zoom or pan (four patterns, in turn); a video plays from its
       start; both `cover` the frame;
     * the on-screen text, if any, is an overlay at the top for the first 2.5 s;
-    * scenes join with cuts; captions are on (word highlight); no music yet (F05b).
+    * scenes join with cuts; captions (word highlight) are on for a vertical video, off for a horizontal one; no music yet (F05b).
 
   The spec is checked with `Retake.Spec.validate/1` before it is returned: a failure here
   is a bug in the pipeline, and is reported as one.
   """
 
+  alias Retake.Format
   alias Retake.Spec
 
   @max_title 200
@@ -85,20 +87,26 @@ defmodule Retake.Pipeline.Assemble do
   # --- the spec ----------------------------------------------------------------------------
 
   defp spec(id, brief, script, parts) do
+    format = Map.get(brief, :format, Format.default())
     numbered = script.scenes |> Enum.zip(parts) |> Enum.with_index(1)
 
     %{
-      "spec_version" => "0.2",
+      "spec_version" => "0.3",
       "id" => id,
       "title" => script.title |> String.trim() |> String.slice(0, @max_title),
       "brief" => brief(brief),
-      "output" => %{"width" => 1080, "height" => 1920, "fps" => 30, "background" => "#000000"},
+      "output" => output(format),
       "assets" => assets(numbered),
       "scenes" => Enum.map(numbered, &scene/1),
-      "captions" => @captions,
+      "captions" => Map.put(@captions, "enabled", format == "vertical"),
       "music" => nil,
       "loudness" => %{"integrated_lufs" => -14, "true_peak_dbtp" => -1}
     }
+  end
+
+  defp output(format) do
+    {width, height} = Format.size(format)
+    %{"width" => width, "height" => height, "fps" => 30, "background" => "#000000"}
   end
 
   defp brief(brief) do

@@ -165,6 +165,15 @@ defmodule Retake.PipelineTest do
       assert Enum.any?(warnings, &(&1 =~ "captions"))
     end
 
+    test "renders a 1920x1080 video when the brief asks for horizontal", %{tmp_dir: dir} do
+      brief = Map.put(@brief, :format, "horizontal")
+      output = Path.join(dir, "wide.mp4")
+
+      assert {:ok, %{spec: spec}} = Pipeline.run(client(dir), brief, output: output)
+      assert %{"width" => 1920, "height" => 1080} = spec["output"]
+      assert {[%{"width" => 1920, "height" => 1080}], _duration} = probe(output, "video")
+    end
+
     test "the spec is valid and uses video for the first scene and photos for the others", %{
       tmp_dir: dir
     } do

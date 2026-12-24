@@ -142,7 +142,7 @@ defmodule Retake.Pipeline.AssembleTest do
     test "titles the video and carries the brief" do
       {spec, _} = build!(input())
 
-      assert spec["spec_version"] == "0.2"
+      assert spec["spec_version"] == "0.3"
       assert spec["id"] == "v-abc123"
       assert spec["title"] == "Tea facts"
 
@@ -233,6 +233,12 @@ defmodule Retake.Pipeline.AssembleTest do
       assert spec["captions"]["style"]["mode"] == "word_highlight"
       assert spec["music"] == nil
       assert spec["loudness"] == %{"integrated_lufs" => -14, "true_peak_dbtp" => -1}
+    end
+
+    test "a horizontal brief gives a 1920x1080 video with captions off" do
+      {spec, _} = build!(input(["image"], %{brief: %{prompt: "Tea", format: "horizontal"}}))
+      assert %{"width" => 1920, "height" => 1080} = spec["output"]
+      assert spec["captions"]["enabled"] == false
     end
 
     test "a title over 200 characters is cut" do

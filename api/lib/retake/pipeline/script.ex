@@ -14,6 +14,7 @@ defmodule Retake.Pipeline.Script do
   This module only talks to providers through `Retake.Providers.Client`.
   """
 
+  alias Retake.Format
   alias Retake.Providers.Client
 
   @max_attempts 3
@@ -21,7 +22,13 @@ defmodule Retake.Pipeline.Script do
   @words_per_second 2.5
   @excerpt 200
 
-  @brief_defaults %{target_duration_ms: 45_000, language: "en", tone: nil, audience: nil}
+  @brief_defaults %{
+    target_duration_ms: 45_000,
+    language: "en",
+    tone: nil,
+    audience: nil,
+    format: Format.default()
+  }
 
   # Mirrors the limits of `scenes[].intent` and `title` in spec/video.schema.json.
   @schema %{
@@ -68,7 +75,8 @@ defmodule Retake.Pipeline.Script do
 
   @doc """
   Writes the script for `brief`: `%{prompt: ..}` plus optional `:target_duration_ms`
-  (default 45 000), `:language` (default "en"), `:tone`, `:audience`.
+  (default 45 000), `:language` (default "en"), `:tone`, `:audience`, `:format` (`"vertical"`,
+  the default, or `"horizontal"`).
 
   Returns `{:ok, script}`, `{:error, {:invalid_brief, reasons}}`,
   `{:error, {:script_invalid, %{attempts: n, errors: reasons}}}` when the model never
@@ -323,6 +331,7 @@ defmodule Retake.Pipeline.Script do
         [
           prompt_error(brief.prompt),
           target_error(brief.target_duration_ms),
+          format_error(brief.format),
           language_error(brief.language)
         ],
         &is_nil/1
@@ -346,11 +355,21 @@ defmodule Retake.Pipeline.Script do
   defp target_error(ms) when is_integer(ms) and ms >= 5_000 and ms <= 180_000, do: nil
   defp target_error(_other), do: "target_duration_ms must be between 5000 and 180000"
 
+  defp format_error(format) do
+    if Format.valid?(format), do: nil, else: "format must be \"vertical\" or \"horizontal\""
+  end
+
   defp language_error(language) when is_binary(language) do
     if Regex.match?(~r/\A[a-z]{2}(-[A-Z]{2})?\z/, language), do: nil, else: language_error(nil)
   end
 
   defp language_error(_other), do: "language must look like \"en\" or \"pt-BR\""
+
+  defp kind("vertical"), do: "short vertical videos (TikTok, Reels, Shorts)"
+  defp kind("horizontal"), do: "horizontal YouTube videos"
+
+  defp cropped("vertical"), do: "sides"
+  defp cropped("horizontal"), do: "top and bottom"
 
   defp messages(brief) do
     seconds = div(brief.target_duration_ms, 1000)
@@ -359,7 +378,7 @@ defmodule Retake.Pipeline.Script do
     per_scene = (target_words(brief) / scenes) |> round() |> max(5)
 
     system = """
-    You are a scriptwriter for short vertical videos (TikTok, Reels, Shorts). Write the \
+    You are a scriptwriter for #{kind(brief.format)}. Write the \
     voice-over script and choose the visuals, scene by scene.
 
     Reply with ONLY a JSON object, no markdown and no commentary, shaped like this:
@@ -379,9 +398,9 @@ defmodule Retake.Pipeline.Script do
     - image_prompt: one or two English sentences describing a real scene a camera could film for \
     this scene: a person doing something, a place, an object in use. Show the idea through a human \
     moment, not through symbols, icons, diagrams, collages or glowing shapes. Give the subject, the \
-    setting and the light, in a vertical composition with the \
+    setting and the light, in a #{brief.format} composition with the \
     subject in the centre. Keep everything important in the middle half of the picture, because the \
-    sides get cropped. Concrete and visual. No text, logos, brands or real people's names. \
+    #{cropped(brief.format)} get cropped. Concrete and visual. No text, logos, brands or real people's names. \
     Do not name a medium (photo, illustration, render, painting): the style sets the medium. \
     The subject must be clearly lit and easy to see, even in a night scene.
     - on_screen_text: optional, a headline of at most six words shown over the scene. Leave it out \

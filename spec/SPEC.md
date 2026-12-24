@@ -1,4 +1,4 @@
-# Retake video spec v0.2
+# Retake video spec v0.3
 
 The spec is a JSON document that fully describes one video. Everything in
 Retake reads or writes it: the generation pipeline fills it in, the renderer
@@ -93,6 +93,8 @@ Steps 2–4 run per scene in parallel. Each step is a cache lookup first.
 
 ## Versions
 
+- **0.3**: `output` can also be 1920×1080 (horizontal). A 0.2 spec is a valid 0.3 spec apart from
+  its version string.
 - **0.2**: adds the optional `scenes[].intent.image_prompt`, the generation prompt for AI
   images. A 0.1 spec is a valid 0.2 spec apart from its version string; `Retake.Spec.migrate/1`
   changes it on load. The renderer reads only the current version.
@@ -100,7 +102,7 @@ Steps 2–4 run per scene in parallel. Each step is a cache lookup first.
 
 ## Deliberately not in v0
 
-- Aspect ratios other than 9:16 (the schema pins 1080×1920)
+- Aspect ratios other than 9:16 and 16:9 (1080×1920 and 1920×1080 are the only sizes)
 - Multiple visual layers per scene, picture-in-picture, keyframed animation
 - Per-word caption styling, emoji, custom caption animations
 - Generated video, avatars, lip sync (generated images arrived in 0.2)

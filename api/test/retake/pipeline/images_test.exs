@@ -131,6 +131,19 @@ defmodule Retake.Pipeline.ImagesTest do
       assert warning =~ "not portrait"
     end
 
+    test "a horizontal video asks for a landscape picture and warns about any other", %{
+      client: client
+    } do
+      paint(image(TestImages.jpeg(1920, 1080)))
+      assert {:ok, %{warnings: []}} = Images.generate(client, @scene, "horizontal")
+      assert [%{"orientation" => "landscape"}] = painter_calls()
+
+      paint(image(TestImages.jpeg(1080, 1920)))
+      other = %{@scene | image_prompt: "Another room."}
+      assert {:ok, %{warnings: [warning]}} = Images.generate(client, other, "horizontal")
+      assert warning =~ "not landscape"
+    end
+
     test "a repeat is answered from the cache: the provider is called once", %{client: client} do
       paint(image(TestImages.jpeg(1080, 1920)))
 

@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::Error;
 
-pub const SUPPORTED_VERSION: &str = "0.2";
+pub const SUPPORTED_VERSION: &str = "0.3";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -280,9 +280,9 @@ impl Spec {
                 self.spec_version
             ));
         }
-        if (self.output.width, self.output.height) != (1080, 1920) {
+        if ![(1080, 1920), (1920, 1080)].contains(&(self.output.width, self.output.height)) {
             return bad(format!(
-                "output must be 1080x1920, got {}x{}",
+                "output must be 1080x1920 or 1920x1080, got {}x{}",
                 self.output.width, self.output.height
             ));
         }

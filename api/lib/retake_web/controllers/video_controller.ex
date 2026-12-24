@@ -76,7 +76,7 @@ defmodule RetakeWeb.VideoController do
 
   # Only the brief fields we know; anything else in the body is ignored.
   defp brief(params) do
-    for key <- ~w(prompt target_duration_ms language tone audience)a,
+    for key <- ~w(prompt target_duration_ms language tone audience format)a,
         value = params[Atom.to_string(key)],
         into: %{},
         do: {key, value}

@@ -786,9 +786,29 @@ measurements.
 
 Do one milestone at a time. Each milestone gets an entry in `features.json`.
 
-### Part A: standalone pipeline
+### Work order for one user
 
-The table shows the recommended sequence.
+Only the owner uses Retake, to make videos for their own channel. This order replaces
+the sequence of the table below. The table stays as the description of each milestone.
+
+| Pull request | Work | Milestones | State |
+|---|---|---|---|
+| #2 | Scene engine test | A0 | Done |
+| #3 | Vertical and horizontal formats, correct colours | A1 without the length limits | Done |
+| #4 | Engine in the pipeline, the first templates and the look of the channel | A2, A2b | Next |
+| #5 | ElevenLabs voice, and animations that follow the words | A3, A2a | |
+| #6 | Automatic free code, and the library | A6, A6a | |
+| #7 | Long videos: sections, approval steps, sources, new limits | A9, section 8.2 | |
+
+- There is no login, no licence and no large settings screen.
+- The server listens on the local computer only.
+- The owner sets one voice and one look directly.
+- Claude Code is the editor at first. Part B waits.
+- The sandbox and the network controls stay, because a model writes the shot code.
+
+The first real video is in `docs/native-video/first-video.md`.
+
+### Part A: standalone pipeline
 
 | ID | Work | Size | Complete when |
 |---|---|---|---|

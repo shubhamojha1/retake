@@ -5,7 +5,8 @@ import { ArrowRightIcon, ChevronDownIcon } from '../components/icons.tsx'
 import VideoCard from '../components/VideoCard.tsx'
 import { useVideos } from '../hooks/useVideo.ts'
 import { ApiError, createVideo } from '../lib/api.ts'
-import { buildBrief, DEFAULT_LENGTH_MS, IDEAS, LENGTHS, promptProblem, TONES } from '../lib/brief.ts'
+import { buildBrief, DEFAULT_LENGTH_MS, FORMATS, IDEAS, LENGTHS, promptProblem, TONES } from '../lib/brief.ts'
+import type { Format } from '../lib/brief.ts'
 import { href } from '../lib/route.ts'
 
 interface Option {
@@ -40,6 +41,7 @@ export default function Create() {
   const [prompt, setPrompt] = useState('')
   const [lengthMs, setLengthMs] = useState(DEFAULT_LENGTH_MS)
   const [tone, setTone] = useState('')
+  const [format, setFormat] = useState<Format>('vertical')
   const [busy, setBusy] = useState(false)
   const [problems, setProblems] = useState<string[]>([])
   const { videos } = useVideos(4)
@@ -56,7 +58,7 @@ export default function Create() {
     setBusy(true)
     setProblems([])
     try {
-      const video = await createVideo(buildBrief({ prompt, lengthMs, tone }))
+      const video = await createVideo(buildBrief({ prompt, lengthMs, tone, format }))
       window.location.hash = href.video(video.id)
     } catch (error) {
       setProblems(error instanceof ApiError ? error.problems : ['Something went wrong.'])
@@ -92,10 +94,7 @@ export default function Create() {
             className="w-full resize-none border-0 bg-transparent text-lg leading-[1.55] outline-0"
           />
           <div className="mt-3.5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line px-3 text-[13px]">
-              <span className="text-label">Format</span>
-              <span className="font-medium">9:16</span>
-            </span>
+            <Chip label="Format" value={format} options={FORMATS} onChange={(value) => setFormat(value as Format)} />
             <Chip
               label="Length"
               value={String(lengthMs)}

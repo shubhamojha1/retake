@@ -18,7 +18,8 @@ defmodule Retake.Providers.Adapters.CloudflareWorkersAIImage do
       service rejects a size). `normalize_request/2` fills `steps` in from the provider.
     * FLUX.2 (`flux-2-klein-4b`): a multipart form with `prompt`, `width` and `height`, no
       steps. Set `width` and `height` (each 256 to 2048) on the provider, for example 768 and
-      1344 for a 9:16 picture, and `normalize_request/2` adds them to the request.
+      1344 for a 9:16 picture, and `normalize_request/2` adds them to the request. A request
+      with `"orientation" => "landscape"` or `"portrait"` turns that size; FLUX.1 ignores it.
 
   Either way the filled-in values are part of the cache key and the asset's provenance. The
   output is `{:binary, image, "jpg" | "png"}`, checked to be an image whose size can be read
@@ -51,11 +52,22 @@ defmodule Retake.Providers.Adapters.CloudflareWorkersAIImage do
 
   @impl true
   def normalize_request(%Provider{} = provider, request) do
+    {orientation, request} = Map.pop(request, "orientation")
+
     case provider_size(provider) do
-      {width, height} -> Map.merge(%{"width" => width, "height" => height}, request)
-      nil -> Map.put_new(request, "steps", provider.options["steps"] || @default_steps)
+      nil ->
+        Map.put_new(request, "steps", provider.options["steps"] || @default_steps)
+
+      size ->
+        {width, height} = turn(size, orientation)
+        Map.merge(%{"width" => width, "height" => height}, request)
     end
   end
+
+  # The provider's size, turned to lie the way the request asks.
+  defp turn({width, height}, "landscape"), do: {max(width, height), min(width, height)}
+  defp turn({width, height}, "portrait"), do: {min(width, height), max(width, height)}
+  defp turn(size, _any), do: size
 
   # A provider with both a width and a height makes pictures of that size (a FLUX.2 model).
   defp provider_size(%Provider{options: %{"width" => width, "height" => height}}),
