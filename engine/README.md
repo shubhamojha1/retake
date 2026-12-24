@@ -1,7 +1,7 @@
 # Scene engine
 
 A shot written in code goes in, and a silent video clip comes out. This is milestone A0 of
-`docs/native-video/spec.md`. The pipeline does not use it yet.
+`docs/native-video/spec.md`. The pipeline uses it for animated scenes (`Retake.Pipeline.Motion`).
 
 ```
 just shot gpu-turn                               # vertical clip for the renderer
@@ -10,6 +10,17 @@ just shot gpu-turn --quality high                # drawn at two times the size
 just shot gpu-turn --stills 6                    # one picture with 6 moments
 just shot gpu-turn/v1                            # an earlier version
 ```
+
+Templates (`templates/`) are shots that a model fills in with values. `catalog.json` has the use, the
+schema and an example of each one. All of them use `src/lib/kit.ts` for the backdrop, the header and
+the timing, and `config/look.json` for the colours and fonts.
+
+```
+just shot diagram --format horizontal --stills 6          # the example from the catalog
+just shot diagram --input scene.json --preview            # your own values, words and length
+```
+
+To add a template: write `templates/<name>.ts`, and add its entry to `catalog.json`.
 
 Output goes to `.retake/shots/`. Run it in the Nix shell and not as root: the engine refuses to
 start without the Chromium sandbox.
@@ -32,7 +43,7 @@ the GPU in the same place at the cut between `gpu-turn` and `gpu-rack`.
 Claude wrote the five shots below in the development session, from the descriptions in
 `docs/native-video/pr-2.md`. It looked at frames of each version and then changed the code. The
 versions are in `shots/`. Shared parts changed too, so an old version does not look exactly as it
-did when it was new. `big-number` is a template, not free code.
+did when it was new. `big-number` was a template, not free code, and is now in `templates/`.
 
 | Shot | Problems seen in v1 | Correction in v2 |
 |---|---|---|

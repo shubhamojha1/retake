@@ -35,3 +35,4 @@ Only Phase 1 is active. Do not build ahead.
 - 2026-12-23: Retake will make its own visuals with code. The plan is
   `docs/native-video/spec.md`, and its first step is the scene engine (F18). Stock and generated
   images stay as options. Generated video clips (F17) wait.
+- 2026-12-24: videos have animated scenes (F21). Stock footage and pictures are the fallback.

@@ -142,7 +142,7 @@ defmodule Retake.Pipeline.AssembleTest do
     test "titles the video and carries the brief" do
       {spec, _} = build!(input())
 
-      assert spec["spec_version"] == "0.3"
+      assert spec["spec_version"] == "0.4"
       assert spec["id"] == "v-abc123"
       assert spec["title"] == "Tea facts"
 

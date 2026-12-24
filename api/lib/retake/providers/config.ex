@@ -2,7 +2,7 @@ defmodule Retake.Providers.Config do
   @moduledoc """
   Loads and validates `config/providers.toml` (see `config/providers.example.toml`).
 
-  Capabilities are jobs (llm, tts, stt, stock, music, and optionally image). A provider is one way of
+  Capabilities are jobs (llm, tts, stt, stock, music, and optionally image and motion). A provider is one way of
   doing a job. A profile picks one provider per capability, plus fallbacks.
   Errors are `%{path, message}` with the TOML path of the problem, and every
   problem is reported, not just the first.
@@ -12,8 +12,8 @@ defmodule Retake.Providers.Config do
 
   @capability_list [llm: "llm", tts: "tts", stt: "stt", stock: "stock", music: "music"]
   # Not every profile needs these: without a slot the pipeline does without (no `image` slot
-  # means stock only).
-  @optional_capability_list [image: "image"]
+  # means stock only, no `motion` slot means no animated scenes).
+  @optional_capability_list [image: "image", motion: "motion"]
   @provider_capabilities Map.new(
                            @capability_list ++ @optional_capability_list,
                            fn {atom, name} -> {name, atom} end

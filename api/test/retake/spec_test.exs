@@ -22,21 +22,21 @@ defmodule Retake.SpecTest do
   describe "example specs" do
     for name <- ["minimal.json", "explainer.json"] do
       test "#{name} is valid" do
-        assert {:ok, %{"spec_version" => "0.3"}} = Spec.validate(example(unquote(name)))
+        assert {:ok, %{"spec_version" => "0.4"}} = Spec.validate(example(unquote(name)))
       end
     end
   end
 
   describe "versions" do
-    test "a 0.1 spec is migrated to 0.3" do
+    test "a 0.1 spec is migrated to 0.4" do
       old = "minimal.json" |> example() |> set(["spec_version"], "0.1")
-      assert {:ok, %{"spec_version" => "0.3"}} = Spec.validate(old)
+      assert {:ok, %{"spec_version" => "0.4"}} = Spec.validate(old)
     end
 
     test "migrate/1 changes only the version of a 0.1 spec and leaves anything else alone" do
       old = "minimal.json" |> example() |> set(["spec_version"], "0.1")
 
-      assert Spec.migrate(old) == set(old, ["spec_version"], "0.3")
+      assert Spec.migrate(old) == set(old, ["spec_version"], "0.4")
       assert Spec.migrate(%{"spec_version" => "9.9"}) == %{"spec_version" => "9.9"}
       assert Spec.migrate("not a map") == "not a map"
     end

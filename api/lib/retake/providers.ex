@@ -14,7 +14,7 @@ defmodule Retake.Providers do
 
   alias Retake.Providers.{Config, Provider, Usage}
 
-  @capabilities [:llm, :tts, :stt, :stock, :music, :image]
+  @capabilities [:llm, :tts, :stt, :stock, :music, :image, :motion]
 
   @type attempt :: %{provider: String.t(), reason: term()}
 

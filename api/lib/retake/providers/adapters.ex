@@ -14,7 +14,8 @@ defmodule Retake.Providers.Adapters do
     "openai_compatible_transcription" => Retake.Providers.Adapters.OpenAICompatibleTranscription,
     "pexels" => Retake.Providers.Adapters.Pexels,
     "pixabay" => Retake.Providers.Adapters.Pixabay,
-    "cloudflare_workers_ai_image" => Retake.Providers.Adapters.CloudflareWorkersAIImage
+    "cloudflare_workers_ai_image" => Retake.Providers.Adapters.CloudflareWorkersAIImage,
+    "scene_engine" => Retake.Providers.Adapters.SceneEngine
   }
 
   @spec fetch(String.t()) :: {:ok, module()} | :error

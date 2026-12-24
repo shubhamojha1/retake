@@ -1,10 +1,13 @@
 defmodule Retake.Pipeline.Visuals do
   @moduledoc """
-  Step 2 of the pipeline: the picture for a scene. A generated image when the profile has an
+  Step 2 of the pipeline: the picture for a scene. An animated clip when the scene has a `:design`
+  (`Retake.Pipeline.Storyboard`) and its voice-over is ready (`Retake.Pipeline.Motion`). Else a
+  generated image when the profile has an
   image provider and the scene has an `image_prompt` (`Retake.Pipeline.Images`); stock footage
   or a photo otherwise (`Retake.Pipeline.Stock`).
 
-  An image failure never fails the scene: whatever goes wrong (a refusal, a rate limit, a spent
+  An animation that cannot be drawn gives an image or stock footage instead, with a warning. An
+  image failure never fails the scene: whatever goes wrong (a refusal, a rate limit, a spent
   budget, a bad reply), the scene falls back to stock, with a warning saying why. The two cases
   that are a choice, not a failure, fall back silently: the profile has no image provider, or
   the provider has no API key set (a user with no Cloudflare account should not see a warning
@@ -12,22 +15,22 @@ defmodule Retake.Pipeline.Visuals do
 
   Returns the same shape the stock step does, plus where the picture came from:
 
-      %{asset: spec_asset, query: "...", source: :generated | :stock,
+      %{asset: spec_asset, query: "...", source: :motion | :generated | :stock,
         prompt: "..." | nil, warnings: [...]}
 
   Talks to providers only through `Retake.Providers.Client` (via the two steps it joins).
   """
 
-  alias Retake.Format
   alias Retake.CLI
-  alias Retake.Pipeline.{Images, Stock}
+  alias Retake.Format
+  alias Retake.Pipeline.{Images, Motion, Stock}
   alias Retake.Providers
   alias Retake.Providers.Client
 
   @type found :: %{
           asset: map(),
           query: String.t(),
-          source: :generated | :stock,
+          source: :motion | :generated | :stock,
           prompt: String.t() | nil,
           warnings: [String.t()]
         }
@@ -41,7 +44,25 @@ defmodule Retake.Pipeline.Visuals do
   error) when no picture could be had at all.
   """
   @spec find(Client.t(), map(), keyword()) :: {:ok, found()} | {:error, term()}
-  def find(%Client{} = client, scene, stock_opts \\ []) do
+  def find(client, scene, stock_opts \\ [])
+
+  def find(%Client{} = client, %{design: design, voice: voice} = scene, stock_opts) do
+    format = Keyword.get(stock_opts, :format, Format.default())
+
+    case Motion.generate(client, design, voice, format, Map.get(scene, :links, %{})) do
+      {:ok, asset} ->
+        {:ok,
+         %{asset: asset, query: scene.visual_query, source: :motion, prompt: nil, warnings: []}}
+
+      {:error, reason} ->
+        with {:ok, found} <- find(client, Map.delete(scene, :design), stock_opts) do
+          note = "the animation could not be made (#{brief_reason(reason)}); #{found.source} used"
+          {:ok, %{found | warnings: [note | found.warnings]}}
+        end
+    end
+  end
+
+  def find(%Client{} = client, scene, stock_opts) do
     case Map.get(scene, :image_prompt) do
       prompt when is_binary(prompt) ->
         if String.trim(prompt) == "" do
@@ -107,15 +128,15 @@ defmodule Retake.Pipeline.Visuals do
 
   defp fallback_warnings(reason), do: [warning(reason)]
 
-  defp warning(reason) do
-    # A provider's error text can run to pages: keep the start of it, which says what went wrong.
-    why =
-      reason
-      |> CLI.describe(nil)
-      |> String.replace(~r/\s+/, " ")
-      |> String.trim()
-      |> String.slice(0, 200)
+  defp warning(reason),
+    do: "the image could not be made (#{brief_reason(reason)}); stock footage used instead"
 
-    "the image could not be made (#{why}); stock footage used instead"
+  # A provider's error text can run to pages: keep the start of it, which says what went wrong.
+  defp brief_reason(reason) do
+    reason
+    |> CLI.describe(nil)
+    |> String.replace(~r/\s+/, " ")
+    |> String.trim()
+    |> String.slice(0, 200)
   end
 end

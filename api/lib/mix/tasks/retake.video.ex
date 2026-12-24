@@ -137,6 +137,12 @@ defmodule Mix.Tasks.Retake.Video do
   defp line(%{step: :script, status: :done} = e, _last),
     do: "[script]      #{e.scenes} scenes: #{inspect(e.title)}"
 
+  defp line(%{step: :storyboard, status: :done} = e, _last),
+    do: "[storyboard]  #{Enum.join(e.templates, ", ")}"
+
+  defp line(%{step: :visual, scene: n, status: :done, source: :motion} = e, _last),
+    do: "[scene #{n}] visual:  animated #{e.template}"
+
   defp line(%{step: :visual, scene: n, status: :done, source: :generated} = e, _last),
     do: "[scene #{n}] visual:  generated #{e.kind} for #{inspect(e.prompt)}"
 

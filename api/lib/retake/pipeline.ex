@@ -4,13 +4,20 @@ defmodule Retake.Pipeline do
 
       brief --script--> scenes --(visual + voice, per scene, in parallel)--> assemble --> render
 
+  With a `motion` provider in the profile, the scenes are animated:
+
+      brief --script--> storyboard --(voice --> animation, scenes in parallel)--> assemble --> render
+
     1. `Retake.Pipeline.Script`: the LLM writes the title and the scenes;
-    2. for each scene, in parallel (up to `:concurrency` scenes at once, and the visual and the
+    2. `Retake.Pipeline.Storyboard` (animated videos): the LLM selects a template and its values
+       for each scene;
+    3. for each scene, in parallel (up to `:concurrency` scenes at once, and the visual and the
        voice step of one scene side by side): `Retake.Pipeline.Visuals` makes or finds the
        picture (a generated image, else stock footage), `Retake.Pipeline.Voice` makes the
-       narration with its word timings;
-    3. `Retake.Pipeline.Assemble` joins everything into a spec and validates it;
-    4. `Retake.Render` renders the spec to an MP4 in a separate process.
+       narration with its word timings. An animated scene has its voice first: the clip is as long
+       as the narration, and its parts appear when the voice says them;
+    4. `Retake.Pipeline.Assemble` joins everything into a spec and validates it;
+    5. `Retake.Render` renders the spec to an MP4 in a separate process.
 
   Steps talk to providers only through the `Retake.Providers.Client` you pass in, so the
   profile decides which services answer, and everything is cached.
@@ -20,7 +27,7 @@ defmodule Retake.Pipeline do
   `:on_event` is called with a map for each thing that happens, from whichever process it
   happens in (so it must be safe to call concurrently):
 
-      %{step: :script | :visual | :voice | :assemble | :render | :brief,
+      %{step: :script | :storyboard | :visual | :voice | :assemble | :render | :brief,
         scene: 1..n | nil,
         status: :started | :done | :failed | :progress,
         ...}
@@ -36,7 +43,8 @@ defmodule Retake.Pipeline do
   failed video says which step of which scene broke. Nothing is rendered after a failure.
   """
 
-  alias Retake.Pipeline.{Assemble, Script, Visuals, Voice}
+  alias Retake.Pipeline.{Assemble, Script, Storyboard, Visuals, Voice}
+  alias Retake.Providers
   alias Retake.Providers.Client
   alias Retake.Render
 
@@ -70,9 +78,20 @@ defmodule Retake.Pipeline do
     emit = Keyword.get(opts, :on_event, fn _event -> :ok end)
     id = Keyword.get(opts, :video_id) || client.video_id || new_video_id()
 
+    animated =
+      Providers.resolve(client.config, client.profile, :motion) !=
+        {:error, {:capability_not_configured, :motion}}
+
     with {:ok, brief} <- step(:brief, nil, emit, fn -> Script.normalize_brief(brief) end),
          {:ok, script} <-
-           step(:script, nil, emit, fn -> Script.generate(client, brief) end, &script_detail/1),
+           step(
+             :script,
+             nil,
+             emit,
+             fn -> Script.generate(client, brief, animated: animated) end,
+             &script_detail/1
+           ),
+         {:ok, script} <- storyboard(client, script, brief, animated, emit),
          {:ok, parts} <- prepare_scenes(client, script, emit, with_format(opts, brief.format)),
          {:ok, spec, assemble_warnings} <-
            step(:assemble, nil, emit, fn ->
@@ -85,6 +104,20 @@ defmodule Retake.Pipeline do
 
       {:ok, %{id: id, spec: spec, output: rendered.path, warnings: warnings}}
     end
+  end
+
+  defp storyboard(_client, script, _brief, false, _emit), do: {:ok, script}
+
+  defp storyboard(client, script, brief, true, emit) do
+    step(
+      :storyboard,
+      nil,
+      emit,
+      fn -> Storyboard.generate(client, script, brief) end,
+      fn script ->
+        %{templates: Enum.map(script.scenes, & &1.design["template"])}
+      end
+    )
   end
 
   # The picture step needs to know which way the video lies.
@@ -120,35 +153,34 @@ defmodule Retake.Pipeline do
     end
   end
 
-  # One scene: its picture and its voice-over at the same time.
-  defp prepare(client, scene, number, emit, opts) do
-    visual =
-      Task.async(fn ->
-        step(
-          :visual,
-          number,
-          emit,
-          fn -> Visuals.find(client, scene, Keyword.get(opts, :stock, [])) end,
-          &visual_detail/1
-        )
-      end)
+  # An animated scene: the voice first, because the animation follows it.
+  defp prepare(client, %{design: _} = scene, number, emit, opts) do
+    with {:ok, voice} <- voice_step(client, scene, number, emit, opts),
+         {:ok, visual} <- visual_step(client, Map.put(scene, :voice, voice), number, emit, opts) do
+      {:ok, %{visual: visual, voice: voice}}
+    end
+  end
 
-    voice =
-      Task.async(fn ->
-        step(
-          :voice,
-          number,
-          emit,
-          fn -> Voice.generate(client, scene, Keyword.get(opts, :voice, [])) end,
-          &voice_detail/1
-        )
-      end)
+  # Any other scene: its picture and its voice-over at the same time.
+  defp prepare(client, scene, number, emit, opts) do
+    visual = Task.async(fn -> visual_step(client, scene, number, emit, opts) end)
+    voice = Task.async(fn -> voice_step(client, scene, number, emit, opts) end)
 
     case {Task.await(visual, :infinity), Task.await(voice, :infinity)} do
       {{:ok, visual}, {:ok, voice}} -> {:ok, %{visual: visual, voice: voice}}
       {{:error, failure}, _voice} -> {:error, failure}
       {_visual, {:error, failure}} -> {:error, failure}
     end
+  end
+
+  defp visual_step(client, scene, number, emit, opts) do
+    find = fn -> Visuals.find(client, scene, Keyword.get(opts, :stock, [])) end
+    step(:visual, number, emit, find, &visual_detail(&1, scene))
+  end
+
+  defp voice_step(client, scene, number, emit, opts) do
+    speak = fn -> Voice.generate(client, scene, Keyword.get(opts, :voice, [])) end
+    step(:voice, number, emit, speak, &voice_detail/1)
   end
 
   # --- one step ---------------------------------------------------------------------------------------
@@ -191,14 +223,16 @@ defmodule Retake.Pipeline do
     }
   end
 
-  # Credit exists only for stock; the prompt only for a generated image.
-  defp visual_detail(%{asset: asset, query: query, source: source, prompt: prompt}) do
+  # Credit exists only for stock, the prompt only for a generated image, the template only for an
+  # animation.
+  defp visual_detail(%{asset: asset, query: query, source: source, prompt: prompt}, scene) do
     %{
       kind: asset["kind"],
       source: source,
       query: query,
       credit: asset["license"]["attribution"],
-      prompt: prompt
+      prompt: prompt,
+      template: if(source == :motion, do: scene.design["template"])
     }
     |> Map.reject(fn {_key, value} -> is_nil(value) end)
   end

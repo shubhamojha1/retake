@@ -44,7 +44,10 @@ structs and renders it.
 - **Prompt → MP4**, from the web UI (`just dev`) or the CLI (`just video "topic"`).
 - **Script step**: an LLM writes the title and scenes (narration, stock search
   phrase, image prompt) as structured output, validated, retried up to 3 times.
-- **Visuals**: a generated image per scene (Cloudflare Workers AI / FLUX) when
+- **Animated scenes**: an LLM storyboard selects a template for each scene (large text, number,
+  list, bars, comparison, timeline, system diagram), and the scene engine in `engine/` draws it
+  to the length and the words of the voice-over. This is the default profile.
+- **Pictures and footage** (without the `motion` slot, or if the engine fails): a generated image per scene (Cloudflare Workers AI / FLUX) when
   keys are set, otherwise, or on any failure, stock video/photo from Pexels or
   Pixabay.
 - **Voice**: TTS (Kokoro, local) to WAV, then speech-to-text (Groq Whisper)

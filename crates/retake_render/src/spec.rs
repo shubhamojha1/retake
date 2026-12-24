@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::Error;
 
-pub const SUPPORTED_VERSION: &str = "0.3";
+pub const SUPPORTED_VERSION: &str = "0.4";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -99,6 +99,8 @@ pub struct Intent {
     pub visual_query: String,
     pub image_prompt: Option<String>,
     pub on_screen_text: Option<String>,
+    /// The animation behind the clip: for the pipeline, not the renderer.
+    pub motion: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

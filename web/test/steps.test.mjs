@@ -81,7 +81,7 @@ test('a failed visual step fails the Visuals row, with the scene and the reason'
 
   assert.equal(rows[1].state, 'failed')
   assert.equal(rows[1].detail, 'Scene 3: no stock footage or photo found for: "sea"')
-  assert.equal(stoppedAt(error), 'Stopped at finding the visuals (scene 3)')
+  assert.equal(stoppedAt(error), 'Stopped at making the visuals (scene 3)')
 })
 
 test('rendering shows the share of frames done', () => {

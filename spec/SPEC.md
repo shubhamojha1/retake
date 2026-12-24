@@ -1,4 +1,4 @@
-# Retake video spec v0.3
+# Retake video spec v0.4
 
 The spec is a JSON document that fully describes one video. Everything in
 Retake reads or writes it: the generation pipeline fills it in, the renderer
@@ -93,6 +93,8 @@ Steps 2–4 run per scene in parallel. Each step is a cache lookup first.
 
 ## Versions
 
+- **0.4**: adds the optional `scenes[].intent.motion` (a scene engine template and its values) and
+  the capability `motion`. A 0.3 spec is a valid 0.4 spec apart from its version string.
 - **0.3**: `output` can also be 1920×1080 (horizontal). A 0.2 spec is a valid 0.3 spec apart from
   its version string.
 - **0.2**: adds the optional `scenes[].intent.image_prompt`, the generation prompt for AI

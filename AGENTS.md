@@ -10,10 +10,10 @@ v1 plan: `docs/V1-PLAN.md`. Decisions: `DECISIONS.md`. Work queue:
 
 - `api/`: Elixir/Phoenix 1.8 + Postgres. Pipeline, provider adapters, storage, cache, Channels. Port :4010.
 - `crates/retake_render/`: Rust. Spec → MP4 renderer (library + CLI binary).
-- `engine/`: TypeScript on Node + headless Chromium. A shot written in code → a silent clip. Not in the pipeline yet.
+- `engine/`: TypeScript on Node + headless Chromium. A template or a shot in code → a silent clip. The pipeline uses it for animated scenes.
 - `web/`: React + Vite + TypeScript + Tailwind. Minimal UI. Port :5173, proxies `/api` and `/socket` to :4010.
 - `spec/`: the video format: schema, SPEC.md, examples.
-- `config/`: `providers.example.toml` (copy to git-ignored `providers.toml`).
+- `config/`: `providers.example.toml` (copy to git-ignored `providers.toml`); `look.json`, the colours and fonts of the channel.
 - `fixtures/`: small CC0 media and fixture specs for tests.
 - `scripts/`: repo tooling (boundary check).
 

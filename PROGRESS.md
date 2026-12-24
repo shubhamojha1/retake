@@ -395,3 +395,27 @@ copy. The two new choices in the web page were looked at in a browser with a fak
 horizontal video with the real providers.
 
 Open: the 3-minute limit is the same for the two formats. Long videos come in pull request #7.
+
+## F21. Animated scenes (passing, 2026-12-24)
+
+A prompt makes a video with no stock footage. After the script, the storyboard step selects a
+template and its values for each scene. The scene engine draws each clip to the length of its
+voice-over, and the parts appear when the voice says them (D30). Seven templates, all with the look
+in `config/look.json`. Spec 0.4; 0.1 to 0.3 specs are migrated. The renderer copies a clip that
+has the size of the frame, and does not scale it.
+
+Sample: the Azure DNS video, 10 scenes, 85.6 s, in the two formats, through `mix retake.video`.
+The voice was Kokoro and the word times came from Whisper, both real and local. The script and the
+storyboard were written by hand and sent by a small local server, because there was no LLM key. It
+found a bug that the tests did not: the renderer refused the new `intent.motion`. The longest
+values that the schemas permit were looked at in all templates and the two formats; three
+templates were corrected.
+
+Verified: `just check`, and the Rust, Elixir, web and engine suites in the Nix shell, from a
+clean copy.
+
+Open:
+- The quality of a storyboard that a real LLM writes is not tested.
+- An 85 s video at 1080p took approximately 4.5 minutes on 4 processors.
+- Captions, sound effects and music are not in the video.
+- `config/providers.toml` from before this change has no `motion` slot: copy it from the example.

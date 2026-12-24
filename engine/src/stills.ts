@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { launch } from './browser.ts'
 import { openShot, type ShotOptions } from './render.ts'
 
-/** One picture with `count` moments of a shot, evenly spaced, first and last frame included. */
+/** One picture with `count` moments of a shot, evenly spaced between the start and the end. */
 export async function writeStills({ count, output, ...options }: ShotOptions & { count: number; output: string }) {
   const browser = await launch()
   try {
@@ -11,7 +11,7 @@ export async function writeStills({ count, output, ...options }: ShotOptions & {
     const last = (shot.frames - 1) / shot.fps
     const pictures: string[] = []
     for (let i = 0; i < count; i++) {
-      const t = count === 1 ? last / 2 : (last * i) / (count - 1)
+      const t = (last * (i + 1)) / (count + 1)
       pictures.push((await shot.capture(t)).toString('base64'))
     }
     // The capture page runs shot code, so the sheet is put together in a page of its own.

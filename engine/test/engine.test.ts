@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createSocket } from 'node:dgram'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,7 +9,9 @@ import { after, before, test } from 'node:test'
 import { chromium, type Browser } from 'playwright-core'
 import { launch, openStage } from '../src/browser.ts'
 import { bundleShot, engineRoot, lint, shotPath } from '../src/bundle.ts'
+import type { ShotContext } from '../src/contract.ts'
 import type { Format } from '../src/formats.ts'
+import { cues, moment } from '../src/lib/kit.ts'
 import { openShot, renderShot } from '../src/render.ts'
 
 let browser: Browser
@@ -67,9 +69,11 @@ test('high quality is drawn at two times the size', async () => {
   await shot.close()
 })
 
-for (const name of ['big-number', 'gpu-turn', 'gpu-rack', 'data-pipeline', 'time-breakdown', 'randomness']) {
+const catalog = JSON.parse(readFileSync(join(engineRoot, 'templates/catalog.json'), 'utf8'))
+const shots = ['gpu-turn', 'gpu-rack', 'data-pipeline', 'time-breakdown', 'randomness']
+for (const name of [...Object.keys(catalog), ...shots]) {
   test(`${name}: the same time gives the same picture, in any order and in a new page`, async () => {
-    const options = { path: shotPath(name), quality: 'draft', format: 'horizontal' } as const
+    const options = { path: shotPath(name), quality: 'draft', format: 'horizontal', props: catalog[name]?.example } as const
     const first = await openShot(browser, options)
     const middle = first.durationMs / 2000
     const picture = await first.capture(middle)
@@ -95,6 +99,29 @@ for (const format of ['vertical', 'horizontal'] as const) {
     await to.close()
   })
 }
+
+const spoken = (text: string, durationMs = 8000) =>
+  ({ durationMs, words: text.split(' ').map((word, i) => ({ text: word, startMs: 300 + i * 500, endMs: 700 + i * 500 })) }) as ShotContext
+
+test('items appear when the voice says them, and in order', () => {
+  const ctx = spoken('First the cache fails, then clients retry, and the load grows.')
+  // "cache" is word 3 (1.3 s), "retry" word 7 (3.3 s), "load" word 10 (4.8 s); each 0.2 s early.
+  const times = cues(ctx, ['Cache error', 'Retries from clients', 'Load'])
+  assert.deepEqual(times.map((t) => +t.toFixed(2)), [1.1, 2.6, 4.6])
+  // One that is not said comes between its neighbours; without a voice they spread out.
+  const [a, b, c] = cues(ctx, ['Cache error', 'Something else', 'Load'])
+  assert.ok(a < b && b < c)
+  const silent = cues(spoken('', 6000), ['One', 'Two', 'Three'])
+  assert.ok(silent[0] === 0.5 && silent[1] > 0.6 && silent[2] > silent[1] && silent[2] <= 4.6)
+  // The last one leaves time to read it.
+  assert.ok(cues(spoken('a a a a a a load', 3600), ['Load'])[0] <= 2.2)
+})
+
+test('a change occurs when the voice says its words', () => {
+  const ctx = spoken('The balancer then moved traffic to the other side')
+  assert.equal(moment(ctx, 'moved traffic').toFixed(2), '1.60')
+  assert.equal(moment(ctx, 'not said', 0.5), 4)
+})
 
 test('a page cannot reach the network with fetch, WebSocket, WebRTC, images or navigation', async () => {
   let contacts = 0

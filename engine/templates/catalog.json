@@ -1,0 +1,706 @@
+{
+  "statement": {
+    "use": "One strong sentence: the hook, a turning point, a question or the takeaway.",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "kicker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Two or three words above the title: the chapter of the story."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 110,
+          "description": "At most 14 words."
+        },
+        "emphasis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "The one to four words of text that get the colour, copied exactly."
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 110
+        },
+        "tone": {
+          "enum": [
+            "neutral",
+            "good",
+            "warn",
+            "bad",
+            "data"
+          ],
+          "description": "good: correct. warn: attention. bad: failure. data: plain facts. neutral: the channel colour."
+        }
+      }
+    },
+    "example": {
+      "kicker": "The outage",
+      "text": "The backup worked. Then it broke everything.",
+      "emphasis": "broke everything.",
+      "detail": "One region went down with it.",
+      "tone": "bad"
+    }
+  },
+  "big-number": {
+    "use": "One figure that is the point of the scene. Only a figure that the topic gives.",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label"
+      ],
+      "properties": {
+        "kicker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Two or three words above the title: the chapter of the story."
+        },
+        "value": {
+          "type": "number"
+        },
+        "prefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "suffix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8,
+          "description": "For example % or a unit with a space before it."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 110
+        },
+        "tone": {
+          "enum": [
+            "neutral",
+            "good",
+            "warn",
+            "bad",
+            "data"
+          ],
+          "description": "good: correct. warn: attention. bad: failure. data: plain facts. neutral: the channel colour."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Where the figures come from. Only if the topic names it."
+        }
+      }
+    },
+    "example": {
+      "kicker": "Impact",
+      "value": 75,
+      "suffix": "%",
+      "label": "of the time, the GPU waits",
+      "detail": "It waits for data, not for work.",
+      "tone": "warn"
+    }
+  },
+  "list": {
+    "use": "Two to five parallel points: reasons, steps, results, things to do or not to do.",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "items"
+      ],
+      "properties": {
+        "kicker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Two or three words above the title: the chapter of the story."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "What the picture shows, in a few words."
+        },
+        "mark": {
+          "enum": [
+            "number",
+            "check",
+            "cross"
+          ],
+          "description": "number: an order. check: good points. cross: problems."
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "tone": {
+                "enum": [
+                  "neutral",
+                  "good",
+                  "warn",
+                  "bad",
+                  "data"
+                ],
+                "description": "good: correct. warn: attention. bad: failure. data: plain facts. neutral: the channel colour."
+              }
+            }
+          }
+        }
+      }
+    },
+    "example": {
+      "kicker": "Lessons",
+      "title": "What to check before a failover",
+      "mark": "check",
+      "items": [
+        {
+          "text": "Spare capacity in every region",
+          "detail": "The healthy side takes all the traffic"
+        },
+        {
+          "text": "A limit on retries"
+        },
+        {
+          "text": "Health checks that move traffic slowly"
+        }
+      ]
+    }
+  },
+  "bars": {
+    "use": "Two to six amounts of the same kind to compare. Only figures that the topic gives.",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "items"
+      ],
+      "properties": {
+        "kicker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Two or three words above the title: the chapter of the story."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "What the picture shows, in a few words."
+        },
+        "prefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "suffix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "tone": {
+                "enum": [
+                  "neutral",
+                  "good",
+                  "warn",
+                  "bad",
+                  "data"
+                ],
+                "description": "good: correct. warn: attention. bad: failure. data: plain facts. neutral: the channel colour."
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Where the figures come from. Only if the topic names it."
+        }
+      }
+    },
+    "example": {
+      "kicker": "Where time goes",
+      "title": "One second of work",
+      "suffix": " ms",
+      "items": [
+        {
+          "label": "Read the data",
+          "value": 510,
+          "tone": "bad"
+        },
+        {
+          "label": "Copy it to the GPU",
+          "value": 240
+        },
+        {
+          "label": "Do the calculation",
+          "value": 250,
+          "tone": "good"
+        }
+      ]
+    }
+  },
+  "compare": {
+    "use": "Two sides next to each other: before and after, myth and fact, option A and option B.",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "left",
+        "right"
+      ],
+      "properties": {
+        "kicker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Two or three words above the title: the chapter of the story."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "What the picture shows, in a few words."
+        },
+        "left": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "points"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "points": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "tone": {
+              "enum": [
+                "neutral",
+                "good",
+                "warn",
+                "bad",
+                "data"
+              ],
+              "description": "good: correct. warn: attention. bad: failure. data: plain facts. neutral: the channel colour."
+            }
+          }
+        },
+        "right": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "points"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "points": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "tone": {
+              "enum": [
+                "neutral",
+                "good",
+                "warn",
+                "bad",
+                "data"
+              ],
+              "description": "good: correct. warn: attention. bad: failure. data: plain facts. neutral: the channel colour."
+            }
+          }
+        }
+      }
+    },
+    "example": {
+      "kicker": "The plan",
+      "title": "What failover should do",
+      "left": {
+        "label": "The plan",
+        "tone": "good",
+        "points": [
+          "One side fails",
+          "The other side takes its traffic"
+        ]
+      },
+      "right": {
+        "label": "What happened",
+        "tone": "bad",
+        "points": [
+          "One side failed",
+          "The other side got too much traffic",
+          "It failed too"
+        ]
+      }
+    }
+  },
+  "timeline": {
+    "use": "Two to six moments in order, with their times or dates. Only times that the topic gives.",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "events"
+      ],
+      "properties": {
+        "kicker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Two or three words above the title: the chapter of the story."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "What the picture shows, in a few words."
+        },
+        "events": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "time",
+              "text"
+            ],
+            "properties": {
+              "time": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12,
+                "description": "A short time, date or year."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "tone": {
+                "enum": [
+                  "neutral",
+                  "good",
+                  "warn",
+                  "bad",
+                  "data"
+                ],
+                "description": "good: correct. warn: attention. bad: failure. data: plain facts. neutral: the channel colour."
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Where the figures come from. Only if the topic names it."
+        }
+      }
+    },
+    "example": {
+      "kicker": "14 December",
+      "title": "Five hours in West Europe",
+      "events": [
+        {
+          "time": "10:55",
+          "text": "Requests start to fail",
+          "tone": "bad"
+        },
+        {
+          "time": "11:05",
+          "text": "Monitoring finds it"
+        },
+        {
+          "time": "14:00",
+          "text": "Traffic moves to other regions",
+          "tone": "warn"
+        },
+        {
+          "time": "16:00",
+          "text": "The impact stops",
+          "tone": "good"
+        }
+      ]
+    }
+  },
+  "diagram": {
+    "use": "How the parts of a system connect, and what flows between them. The best choice to explain how something works or how it fails. Parts and connections can change once during the scene.",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "kicker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Two or three words above the title: the chapter of the story."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "What the picture shows, in a few words."
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 7,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_-]{1,20}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "kind": {
+                "enum": [
+                  "server",
+                  "database",
+                  "user",
+                  "device",
+                  "balancer",
+                  "cloud",
+                  "globe",
+                  "code",
+                  "box"
+                ]
+              },
+              "state": {
+                "enum": [
+                  "ok",
+                  "warn",
+                  "bad",
+                  "off"
+                ],
+                "description": "The state at the end of the scene."
+              },
+              "before": {
+                "enum": [
+                  "ok",
+                  "warn",
+                  "bad",
+                  "off"
+                ],
+                "description": "The state at the start, if it changes."
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 9,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "description": "The id of a node."
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "description": "The id of a node."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 18
+              },
+              "flow": {
+                "enum": [
+                  "normal",
+                  "heavy",
+                  "blocked",
+                  "idle"
+                ],
+                "description": "The traffic at the end of the scene. heavy: too much. blocked: none gets through."
+              },
+              "before": {
+                "enum": [
+                  "normal",
+                  "heavy",
+                  "blocked",
+                  "idle"
+                ],
+                "description": "The traffic at the start, if it changes."
+              }
+            }
+          }
+        },
+        "change_on": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "One to three words of the narration, copied exactly: the change occurs when the voice says them."
+        }
+      }
+    },
+    "example": {
+      "kicker": "The cascade",
+      "title": "The healthy side gets all the traffic",
+      "nodes": [
+        {
+          "id": "clients",
+          "label": "Clients",
+          "detail": "They try again",
+          "kind": "device"
+        },
+        {
+          "id": "lb",
+          "label": "Load balancer",
+          "kind": "balancer"
+        },
+        {
+          "id": "a",
+          "label": "DNS stack A",
+          "detail": "Cache error",
+          "kind": "server",
+          "before": "ok",
+          "state": "bad"
+        },
+        {
+          "id": "b",
+          "label": "DNS stack B",
+          "detail": "Too many requests",
+          "kind": "server",
+          "before": "ok",
+          "state": "warn"
+        }
+      ],
+      "edges": [
+        {
+          "from": "clients",
+          "to": "lb",
+          "before": "normal",
+          "flow": "heavy"
+        },
+        {
+          "from": "lb",
+          "to": "a",
+          "before": "normal",
+          "flow": "blocked"
+        },
+        {
+          "from": "lb",
+          "to": "b",
+          "before": "normal",
+          "flow": "heavy"
+        }
+      ],
+      "change_on": "moved traffic"
+    }
+  }
+}
