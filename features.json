@@ -140,7 +140,13 @@
       "id": "F16-generated-images",
       "behavior": "Scenes can get a generated image instead of stock: the script step also writes a visual prompt per scene (a generation prompt, richer than the stock search phrase); an image capability and adapter (hosted or free image model) behind Retake.Providers.Client; a Visuals step chooses generated or stock per scene from the profile; the image gets the renderer's zoom and pan; provenance source generated, with cost and the prompt; budget caps apply.",
       "verification": "cd api && mix test test/retake/providers test/retake/pipeline",
-      "state": "active"
+      "state": "passing"
+    },
+    {
+      "id": "F18-scene-engine",
+      "behavior": "engine/ turns a shot written in code (a template or free code, with three.js or D3) into a silent, near-lossless clip in the vertical and horizontal formats. The same shot gives the same pictures. Colours are BT.709. A shot cannot use the network, the file system or packages outside the allowlist, and a shot that throws or never ends gives a clear error. Milestone A0 of docs/native-video/spec.md; not in the pipeline yet.",
+      "verification": "cd engine && npm run typecheck && npm test",
+      "state": "passing"
     },
     {
       "id": "F17-generated-video",

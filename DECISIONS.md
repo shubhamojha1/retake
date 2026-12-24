@@ -211,3 +211,13 @@ no free tier on Google's pricing page.
 1024x1024 images (measured), so `cover` fit on a 1080x1920 video shows about 56% of a picture's
 width and upsamples it about 1.9x; the script asks for the subject in the middle half and the
 step warns. One more account and two environment variables for the user.
+
+## D28. The scene engine draws shots in a sandboxed headless Chromium, frame by frame
+`engine/` calls `seek(t)` on a shot and captures each frame, so a slow frame changes the render
+time and not the video. Shot code can come from a model, so the page is treated as hostile: the
+Chromium sandbox must start or the engine stops; the process gets no provider keys; and the
+network is closed by a dead proxy, the WebRTC policy, a content security policy and request
+blocking together, because request blocking alone let WebSocket and WebRTC out (measured).
+WebGL runs on SwiftShader, so the picture does not depend on the computer's GPU.
+**Cost:** Chromium in the Nix shell (about 320 MB); no root, and on Ubuntu 24.04 a sysctl for user
+namespaces (CI sets it); software WebGL is slow for large scenes (see PROGRESS.md).

@@ -339,3 +339,42 @@ the page in a browser) and reported "it works"; the output of each part was not 
   credits, download), Projects.
   Left out on purpose: Providers page, spend bar and cost, Voice/Captions/Music chips, Cancel.
 - 14d `just e2e-smoke`: the running system, real services, real websocket.
+
+## F16. Generated images (passing, 2026-12-23)
+
+A scene can get a generated image (Cloudflare Workers AI, FLUX) from the `image_prompt` that the
+script step writes; any failure falls back to stock footage (D25-D27, spec 0.2). The full Elixir
+suite, which includes this feature's verification command, passed from a clean clone (560 tests).
+The owner accepted the feature. The owner's real-service runs are not itemised here.
+
+## F18. Scene engine (passing, 2026-12-23)
+
+The owner looked at the clips and accepted the quality ("pretty good"), and selected our engine
+and not Remotion. More improvement of the shots comes with real videos.
+
+`engine/` draws shots written in code into clips (D28). Verification passed in the Nix shell from a
+clean copy: typecheck and 16 tests. The Rust renderer accepted an engine clip in the `cuts`
+fixture. The web, Rust and Elixir suites were not run again: their code did not change.
+
+Measured on 4 cores, no GPU, 1920x1080, `standard`, one page (drawing, capture and encoding):
+
+| Shot | ms for each frame |
+|---|---|
+| Template and 2D shots | 110 to 145 |
+| `gpu-turn` (one 3D object) | 420 |
+| `gpu-rack` (35 cards) | 1000 to 1450 (samples; 2600 to 2800 with three renders at the same time) |
+
+So a full minute of the largest 3D scene takes 30 to 45 minutes. Found on the way: FFmpeg 8 ignores
+colour tag options for PNG input; Chromium's GPU paths for 2D give small differences between pages.
+
+Comparison with Remotion 4.0.551, on the same computer:
+
+| | Our engine | Remotion |
+|---|---|---|
+| `gpu-turn`, same drawing code | 420 ms | 450 ms |
+| Large number (similar, not the same code) | 135 ms | 73 ms, or 31 ms with 3 pages |
+| Chromium sandbox | On | Off: `--no-sandbox` is fixed in its code |
+| Network from a shot | 0 contacts | 2 contacts in the test (fetch and WebSocket) |
+
+Recommendation: our engine, because free code comes from a model. Draw with several pages at the
+same time in a later milestone, as Remotion does.

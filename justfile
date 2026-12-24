@@ -58,6 +58,7 @@ pg-status:
 # One-shot: install web deps, fetch Rust crates, set up the API + database.
 setup: pg-start hooks
     cd web && npm ci
+    cd engine && npm ci
     cargo fetch --locked
     cd api && mix setup
     test -f config/providers.toml || { cp config/providers.example.toml config/providers.toml; echo "created config/providers.toml (git-ignored): export GROQ_API_KEY and PEXELS_API_KEY to use it"; }
@@ -140,6 +141,11 @@ image *args:
 render spec:
     cargo run -q --release -p retake_render -- {{spec}}
 
+# Draw one shot written in code into a silent clip: `just shot gpu-turn --format horizontal --preview`.
+# Shots are in engine/shots. `--stills 6` makes one picture instead (see engine/src/cli.ts).
+shot *args:
+    cd engine && node src/cli.ts {{args}}
+
 # Check a rendered MP4 against its spec (size, codec, frame rate, frame count).
 probe-check spec:
     bash scripts/probe-check.sh {{spec}}
@@ -154,10 +160,11 @@ build:
 
 # --- quality ---------------------------------------------------------------
 
-# Run the web, Rust, and Elixir test suites, plus the boundary check self-test.
+# Run the web, scene engine, Rust, and Elixir test suites, plus the boundary check self-test.
 # MIX_ENV=test is explicit so a MIX_ENV exported in your own shell can't leak in.
 test: pg-start test-boundaries
     cd web && npm test
+    cd engine && npm test
     cargo test --workspace
     cargo build -p retake_render
     cd api && MIX_ENV=test mix test
@@ -166,6 +173,7 @@ test: pg-start test-boundaries
 check: check-boundaries
     bash scripts/verify-fixtures.sh
     cd web && npm run typecheck
+    cd engine && npm run typecheck
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
     cd api && mix format --check-formatted

@@ -32,3 +32,6 @@ Only Phase 1 is active. Do not build ahead.
   stock-based pipeline (F13) come AI images with the renderer's zoom and pan (F16),
   then AI video clips (F17), both behind the same provider layer and visuals step. Stock
   stays as the free default and as a per-scene fallback.
+- 2026-12-23: Retake will make its own visuals with code. The plan is
+  `docs/native-video/spec.md`, and its first step is the scene engine (F18). Stock and generated
+  images stay as options. Generated video clips (F17) wait.

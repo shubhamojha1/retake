@@ -1,0 +1,26 @@
+{
+  "name": "retake-engine",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Retake scene engine: a shot written in code in, a silent video clip out.",
+  "type": "module",
+  "scripts": {
+    "shot": "node src/cli.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "d3": "7.9.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.56.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/d3": "7.4.3",
+    "@types/node": "^22.0.0",
+    "@types/three": "0.188.0",
+    "typescript": "~5.9.3"
+  }
+}

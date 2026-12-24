@@ -2,7 +2,7 @@
 
 ## One line
 
-A self-hostable, open-source AI video editor: turn a prompt into a short video
+A private, self-hosted AI video editor: turn a prompt into a short video
 using any provider's API key, then refine it so only the scenes you changed are
 regenerated and re-rendered.
 
