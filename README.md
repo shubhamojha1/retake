@@ -47,9 +47,9 @@ structs and renders it.
 - **Animated scenes**: an LLM storyboard selects a template for each scene (large text, number,
   list, bars, comparison, timeline, system diagram), and the scene engine in `engine/` draws it
   to the length and the words of the voice-over. This is the default profile.
-- **Pictures and footage** (without the `motion` slot, or if the engine fails): a generated image per scene (Cloudflare Workers AI / FLUX) when
-  keys are set, otherwise, or on any failure, stock video/photo from Pexels or
-  Pixabay.
+- **Pictures and footage** (without the `motion` slot, or if the engine fails): a
+  generated image per scene (Cloudflare Workers AI / FLUX) when keys are set, otherwise, or
+  on any failure, stock video/photo from Pexels or Pixabay.
 - **Voice**: TTS (Kokoro, local) to WAV, then speech-to-text (Groq Whisper)
   for word timings; scene length is set from the audio length.
 - **Renderer**: still images with slow pan/zoom, video clips (trimmed,
@@ -107,13 +107,90 @@ just dev                      # API on :4010, web on http://localhost:5173
 just video "why tea is good for you"   # writes .retake/out/<id>.mp4
 ```
 
-`just --list` shows every command (render a spec directly with
-`just render fixtures/specs/cuts.json`, run single pipeline steps, etc.).
+`just --list` shows every command.
+
+## Test each step
+
+Run these in the Nix shell, from the top folder of the repository. Results that
+come from a provider are cached: the same request again is free.
+
+| Step | Command | Needs |
+|---|---|---|
+| Script | `just script --seconds 30 "how a cache works"` | `GROQ_API_KEY` |
+| Voice and word times | `just voice "Tea calms the mind."` | `just kokoro`, `GROQ_API_KEY` |
+| Animated scene | `just shot diagram --format horizontal --preview` | Nothing |
+| Stock footage | `just stock "steaming tea cup"` | `PEXELS_API_KEY` or `PIXABAY_API_KEY` |
+| Generated image | `just image "a calm sea at sunrise"` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
+| Render a spec | `just render fixtures/specs/cuts.json` | Nothing |
+| Check the rendered file | `just probe-check fixtures/specs/cuts.json` | `just render` first |
+| Full video | `just video --format horizontal --seconds 24 "how a cache works"` | `just kokoro`, `GROQ_API_KEY` |
+| Web app | `just dev`, then open http://localhost:5173 | As for the full video |
+
+The storyboard step has no command of its own. `just video` prints the templates
+that it selected. `just script` uses the script prompt for footage and pictures;
+`just video` uses the one for animated scenes.
+
+### Options
+
+| Command | Options (default) |
+|---|---|
+| `script` | `--seconds N` (45), `--language CODE` (en), `--tone TEXT`, `--audience TEXT`, `--json` |
+| `voice` | `--offset MS` (300), `--padding MS` (500), `--json` |
+| `shot` | `--format vertical\|horizontal` (vertical), `--quality draft\|standard\|high` (standard), `--fps 24\|25\|30` (30), `--preview` (plays in all players), `--stills N` (one picture of N moments), `--input FILE`, `-o FILE` |
+| `stock` | `--narration TEXT`, `--min-width N` (1080), `--json` |
+| `image` | `--width N --height N` (FLUX.2), `--steps N` (FLUX.1), `--force` (do not use the cache) |
+| `video` | `--format vertical\|horizontal` (vertical), `--seconds N` (45), `--language`, `--tone`, `--audience`, `--output FILE`, `--concurrency N` (3), `--json` |
+
+`script`, `voice`, `stock`, `image` and `video` also have `--profile NAME` and
+`--config FILE`. For them, relative paths start from `api/`.
+
+`just` removes quotes. If a text has an apostrophe or other special characters, or an
+option has more than one word, use `mix`:
+
+```sh
+cd api && mix retake.video --tone "calm and clear" "why DNS doesn't always fail over"
+```
+
+### Animated scenes
+
+- Templates: `statement`, `big-number`, `list`, `bars`, `compare`, `timeline`, `diagram`.
+- Shots in free code: `gpu-turn`, `gpu-rack`, `data-pipeline`, `time-breakdown`, `randomness`.
+  Add `/v1` for the first version.
+
+Draw all templates:
+
+```sh
+for t in statement big-number list bars compare timeline diagram; do
+  just shot $t --format horizontal --preview
+done
+```
+
+Use your own values. Paths start from `engine/`, and the fields of each template are in
+`engine/templates/catalog.json`:
+
+```sh
+echo '{"durationMs": 5000, "props": {"text": "The second request is fast.", "emphasis": "fast."}}' > .retake/scene.json
+just shot statement --input ../.retake/scene.json --format horizontal --preview
+```
+
+### Where the results are
+
+| Result | Folder |
+|---|---|
+| Clips and pictures from `shot` | `.retake/shots/` |
+| Voice, footage and images | `.retake/store/` (the command prints the path) |
+| Videos, and the spec of each video | `.retake/out/` |
+
+`just render` accepts only specs with `file://` assets, such as the ones in `fixtures/specs/`.
+It does not accept the `.spec.json` files in `.retake/out/`.
+
+To open a folder from WSL: `explorer.exe "$(wslpath -w .retake/shots)"`.
 
 ## Repository map
 
 - `api/`: Phoenix app: pipeline, providers, storage, cache, render Port, API, Channels.
 - `crates/retake_render/`: the renderer (library + CLI).
+- `engine/`: the scene engine: templates and shots in code, drawn into clips.
 - `web/`: the UI.
 - `spec/`: the video format: JSON Schema, `SPEC.md`, examples.
 - `fixtures/`: small CC0 media and specs used by tests.
