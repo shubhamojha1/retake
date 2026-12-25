@@ -252,3 +252,13 @@ changes.
 **Cost:** one more LLM call. A scene is not drawn in parallel with its voice. A word match can
 select the wrong word. A small change in the engine draws every scene of an old video again. A number
 that is not in the topic gives a warning, not an error.
+
+## D31. A command-line program can be the LLM
+The adapter `command` starts a program such as `claude -p` or `codex exec`, sends the prompt to its
+stdin and reads the reply from its stdout. The full command is in `config/providers.toml`, so a new
+program needs no code. The program uses its own login, runs in an empty folder and sees no keys of
+other providers. The command is a part of the cache key.
+**Cost:** the JSON schemas are not sent, because each program has different options and rules for
+them; the prompt describes the JSON, and the pipeline validates the reply and asks again. The roles
+of the messages become one text. Tokens and cost are not recorded. A new version of a program can
+change its options.

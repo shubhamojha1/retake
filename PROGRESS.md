@@ -415,7 +415,11 @@ Verified: `just check`, and the Rust, Elixir, web and engine suites in the Nix s
 clean copy.
 
 Open:
-- The quality of a storyboard that a real LLM writes is not tested.
 - An 85 s video at 1080p took approximately 4.5 minutes on 4 processors.
 - Captions, sound effects and music are not in the video.
 - `config/providers.toml` from before this change has no `motion` slot: copy it from the example.
+
+Added 2026-12-25: `just storyboard`, and the `command` adapter for Claude Code and Codex (D31). Claude
+Code (sonnet) wrote a correct 5-scene plan for one topic in 11 s, at the first attempt, and its
+scenes looked good. Codex was tested with a stand-in server, not with a real model. One topic is a
+small test: more topics, and the Groq and Ollama models, are not tested.

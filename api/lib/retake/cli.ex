@@ -106,6 +106,7 @@ defmodule Retake.CLI do
 
   defp reason({:bad_provider_config, message}), do: message
   defp reason({:engine, message}), do: message
+  defp reason({:command, message}), do: message
   defp reason({:bad_request, message}), do: "bad request: #{message}"
   defp reason({:unknown_adapter, name}), do: "no adapter named #{inspect(name)}"
 

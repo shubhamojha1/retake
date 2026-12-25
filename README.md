@@ -117,6 +117,7 @@ come from a provider are cached: the same request again is free.
 | Step | Command | Needs |
 |---|---|---|
 | Script | `just script --seconds 30 "how a cache works"` | `GROQ_API_KEY` |
+| Script and scene plan of an animated video | `just storyboard --profile claude "how a cache works"` | Claude Code, with a login |
 | Voice and word times | `just voice "Tea calms the mind."` | `just kokoro`, `GROQ_API_KEY` |
 | Animated scene | `just shot diagram --format horizontal --preview` | Nothing |
 | Stock footage | `just stock "steaming tea cup"` | `PEXELS_API_KEY` or `PIXABAY_API_KEY` |
@@ -126,22 +127,36 @@ come from a provider are cached: the same request again is free.
 | Full video | `just video --format horizontal --seconds 24 "how a cache works"` | `just kokoro`, `GROQ_API_KEY` |
 | Web app | `just dev`, then open http://localhost:5173 | As for the full video |
 
-The storyboard step has no command of its own. `just video` prints the templates
-that it selected. `just script` uses the script prompt for footage and pictures;
-`just video` uses the one for animated scenes.
+`just script` uses the script prompt for footage and pictures. `just storyboard` and
+`just video` use the one for animated scenes.
+
+### Select the LLM
+
+| Profile | Script and scene plan by | Needs |
+|---|---|---|
+| `free` (default) | Groq, then Ollama | `GROQ_API_KEY` |
+| `claude` | Claude Code (`claude -p`) | `claude`, with a login |
+| `codex` | Codex (`codex exec`) | `codex`, with a login |
+| `dev` | Ollama | Ollama |
+
+Add `--profile claude` to `script`, `storyboard` or `video`. To set the model, or to use a
+different program, change `[providers.claude-code]` or `[providers.codex]` in
+`config/providers.toml`. The calls count toward the limits of your plan. Voice and word times
+do not come from the LLM: a full video still needs Kokoro and Whisper.
 
 ### Options
 
 | Command | Options (default) |
 |---|---|
 | `script` | `--seconds N` (45), `--language CODE` (en), `--tone TEXT`, `--audience TEXT`, `--json` |
+| `storyboard` | `--format vertical\|horizontal` (vertical), `--seconds N` (45), `--language`, `--tone`, `--audience`, `--save DIR` (one file for each scene, and the `just shot` command to draw it), `--json` |
 | `voice` | `--offset MS` (300), `--padding MS` (500), `--json` |
 | `shot` | `--format vertical\|horizontal` (vertical), `--quality draft\|standard\|high` (standard), `--fps 24\|25\|30` (30), `--preview` (plays in all players), `--stills N` (one picture of N moments), `--input FILE`, `-o FILE` |
 | `stock` | `--narration TEXT`, `--min-width N` (1080), `--json` |
 | `image` | `--width N --height N` (FLUX.2), `--steps N` (FLUX.1), `--force` (do not use the cache) |
 | `video` | `--format vertical\|horizontal` (vertical), `--seconds N` (45), `--language`, `--tone`, `--audience`, `--output FILE`, `--concurrency N` (3), `--json` |
 
-`script`, `voice`, `stock`, `image` and `video` also have `--profile NAME` and
+`script`, `storyboard`, `voice`, `stock`, `image` and `video` also have `--profile NAME` and
 `--config FILE`. For them, relative paths start from `api/`.
 
 `just` removes quotes. If a text has an apostrophe or other special characters, or an
@@ -171,6 +186,13 @@ Use your own values. Paths start from `engine/`, and the fields of each template
 ```sh
 echo '{"durationMs": 5000, "props": {"text": "The second request is fast.", "emphasis": "fast."}}' > .retake/scene.json
 just shot statement --input ../.retake/scene.json --format horizontal --preview
+```
+
+Draw the scenes that an LLM planned, without voice:
+
+```sh
+just storyboard --profile claude --format horizontal --save ../.retake/plan "how a cache works"
+# then run the `just shot` commands that it prints
 ```
 
 ### Where the results are

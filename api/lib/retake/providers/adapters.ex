@@ -9,6 +9,7 @@ defmodule Retake.Providers.Adapters do
   """
 
   @builtin %{
+    "command" => Retake.Providers.Adapters.Command,
     "openai_compatible" => Retake.Providers.Adapters.OpenAICompatible,
     "openai_compatible_speech" => Retake.Providers.Adapters.OpenAICompatibleSpeech,
     "openai_compatible_transcription" => Retake.Providers.Adapters.OpenAICompatibleTranscription,

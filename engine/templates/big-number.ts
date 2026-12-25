@@ -1,7 +1,7 @@
 /** Template: one large number that counts up, with a label. A percentage also fills a bar. */
 import type { ShotContext } from '../src/contract.ts'
 import { el } from '../src/lib/dom.ts'
-import { createKit, enter, fit, type Common, type Tone } from '../src/lib/kit.ts'
+import { createKit, enter, fit, unit, type Common, type Tone } from '../src/lib/kit.ts'
 import { smootherstep, span } from '../src/lib/math.ts'
 
 export const meta = { durationMs: 5000 }
@@ -26,7 +26,7 @@ export function setup(ctx: ShotContext) {
   const share = p.suffix?.trim() === '%' && p.value >= 0 && p.value <= 100 ? p.value / 100 : null
   const decimals = Number.isInteger(p.value) ? 0 : (String(p.value).split('.')[1]?.length ?? 0) > 1 ? 2 : 1
   const say = (value: number) =>
-    `${p.prefix ?? ''}${value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${p.suffix ?? ''}`
+    `${p.prefix ?? ''}${value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${unit(p.suffix)}`
 
   const glow = el(kit.stage, `position:absolute;left:50%;top:${area.y + area.height * 0.38}px;width:${1300 * u}px;height:${1300 * u}px;margin:${-650 * u}px;background:radial-gradient(closest-side, ${hue}2e, transparent)`)
   const column = el(kit.stage, `position:absolute;left:${area.x}px;width:${area.width}px;top:${area.y}px;height:${area.height}px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center`)

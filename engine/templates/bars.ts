@@ -1,7 +1,7 @@
 /** Template: two to six amounts as horizontal bars, so long names are easy to read. */
 import type { ShotContext } from '../src/contract.ts'
 import { el } from '../src/lib/dom.ts'
-import { createKit, cues, enter, fit, type Common, type Tone } from '../src/lib/kit.ts'
+import { createKit, cues, enter, fit, unit, type Common, type Tone } from '../src/lib/kit.ts'
 import { smootherstep, span } from '../src/lib/math.ts'
 
 export const meta = { durationMs: 7000 }
@@ -25,7 +25,7 @@ export function setup(ctx: ShotContext) {
   const text = Math.min(pitch * 0.26, 46 * u)
   const largest = Math.max(...p.items.map((item) => item.value), 1e-9)
   const say = (value: number, decimals: number) =>
-    `${p.prefix ?? ''}${value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${p.suffix ?? ''}`
+    `${p.prefix ?? ''}${value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${unit(p.suffix)}`
   // A bar without a tone is plain data. The others are what the scene is about.
   const bars = p.items.map((item, i) => {
     const hue = item.tone ? kit.tone(item.tone) : color.data

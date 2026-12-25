@@ -95,6 +95,9 @@ export function enter(node: HTMLElement | SVGElement, t: number, start: number, 
   node.style.transform = `translateY(${(1 - k) * distance}px)`
 }
 
+/** The unit after a number. A word such as "ms" needs a space, "%", "x" and "K" do not. */
+export const unit = (suffix = '') => (/^\p{L}{2}/u.test(suffix) ? ` ${suffix}` : suffix)
+
 /** Makes the text smaller until the node fits in the given size. */
 export function fit(node: HTMLElement, width: number, height: number, size: number, least = size * 0.45) {
   let px = size
