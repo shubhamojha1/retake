@@ -35,6 +35,7 @@ const NAMES: Record<StepKey, string> = {
 // Which row a failed pipeline step belongs to ("brief", "setup" and the like belong to none).
 const ROW_OF_STEP: Record<string, StepKey | undefined> = {
   script: 'script',
+  storyboard: 'footage',
   visual: 'footage',
   stock: 'footage', // jobs made before generated images
   voice: 'voice',
@@ -46,7 +47,8 @@ const STEP_WORDS: Record<string, string> = {
   brief: 'checking the request',
   setup: 'setting up',
   script: 'the script',
-  visual: 'finding the visuals',
+  storyboard: 'planning the animations',
+  visual: 'making the visuals',
   stock: 'finding footage',
   voice: 'the voice-over',
   assemble: 'putting the scenes together',

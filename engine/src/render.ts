@@ -1,10 +1,10 @@
 import type { Browser } from 'playwright-core'
 import { launch, openStage, type Stage } from './browser.ts'
 import { bundleShot } from './bundle.ts'
-import type { Placements, Theme } from './contract.ts'
+import type { Placements, Theme, Word } from './contract.ts'
 import { startEncoder } from './encode.ts'
 import { formats, qualities, type Format, type Quality } from './formats.ts'
-import { retakeTheme } from './theme.ts'
+import { theme } from './theme.ts'
 
 export interface ShotOptions {
   /** Path of the shot's module. */
@@ -15,6 +15,9 @@ export interface ShotOptions {
   seed?: number
   theme?: Theme
   props?: Record<string, unknown>
+  words?: Word[]
+  /** Replaces the length in the shot's `meta`: the length of the scene. */
+  durationMs?: number
   /** Longest time one frame, or the setup, may take. */
   frameTimeoutMs?: number
 }
@@ -40,9 +43,9 @@ export async function openShot(browser: Browser, options: ShotOptions): Promise<
 
   const run = <T>(what: string, work: Promise<T>) => guard(stage, what, frameTimeoutMs, work)
   await run('loading', stage.page.addScriptTag({ content: code }))
-  const boot = { width, height, fps, scale, seed, theme: options.theme ?? retakeTheme, props: options.props ?? {} }
+  const boot = { width, height, fps, scale, seed, theme: options.theme ?? theme, props: options.props ?? {}, words: options.words ?? [], durationMs: options.durationMs }
   await run('setup', stage.page.evaluate((b) => window.__shot.setup(b), boot))
-  const durationMs = await stage.page.evaluate(() => window.__shot.durationMs)
+  const durationMs = options.durationMs ?? (await stage.page.evaluate(() => window.__shot.durationMs))
 
   return {
     durationMs,

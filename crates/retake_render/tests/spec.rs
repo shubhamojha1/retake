@@ -102,7 +102,7 @@ fn spec_rejects_unsupported_version() {
 fn spec_rejects_the_previous_version() {
     // Elixir migrates older specs before rendering; the renderer only reads the current format.
     let mut spec = minimal();
-    spec["spec_version"] = json!("0.2");
+    spec["spec_version"] = json!("0.3");
     let err = parse(&spec).unwrap_err();
     assert!(err.to_string().contains("spec_version"), "{err}");
 }

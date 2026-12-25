@@ -95,6 +95,14 @@ pub fn parse_color(hex: &str) -> Option<Color> {
 /// Draws `source` into `frame` at `placement`, scaled bilinearly. Only the area
 /// the visual covers is painted, so a contain-fit visual keeps its letterbox.
 pub fn draw_visual(frame: &mut Pixmap, source: PixmapRef, placement: Placement) {
+    // An opaque picture that covers the frame exactly: copy it. Every animated scene is one.
+    let same_size = (source.width(), source.height()) == (frame.width(), frame.height());
+    let in_place = placement.scale == 1.0 && placement.x == 0.0 && placement.y == 0.0;
+    if same_size && in_place && source.pixels().iter().all(|pixel| pixel.is_opaque()) {
+        frame.data_mut().copy_from_slice(source.data());
+        return;
+    }
+
     let scale = placement.scale as f32;
     let (x, y) = (placement.x as f32, placement.y as f32);
     let width = source.width() as f32 * scale;

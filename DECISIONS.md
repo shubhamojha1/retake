@@ -234,3 +234,31 @@ now converts to BT.709 and writes the tags; before, FFmpeg used BT.601 without s
 **Cost:** every video rendered again differs in colour from the old one. One more `ffprobe` per
 clip. An untagged clip that breaks the usual rule is shown slightly wrong. FLUX.1 schnell makes only
 square pictures, so a horizontal video crops their top and bottom.
+
+## D30. Animated scenes: templates that a model fills in, drawn by the engine as a provider
+After the script, one LLM call (the storyboard) selects a template and its values for each scene.
+It sees the full script, so names stay the same between scenes. `engine/templates/catalog.json` is
+the one place for the use, the JSON Schema and an example of each template; Elixir validates with it
+and makes the model's reference text from it. It is JSON Schema and not zod (the plan said zod),
+because Elixir reads it directly and there is no export step. A scene whose values stay wrong
+after three attempts shows its words as a `statement`.
+
+The engine is the `motion` capability with the adapter `scene_engine`, so the cache, the provenance
+and the fallback rules are the same as for other assets. The cache key has a hash of the engine's
+source and of `config/look.json`: a change to the engine draws all scenes again. An animated scene has
+its voice first. Its clip is as long as the voice, and the parts appear when the voice says one
+of their words. Two diagrams in sequence that share two or more parts are drawn as one picture that
+changes.
+**Cost:** one more LLM call. A scene is not drawn in parallel with its voice. A word match can
+select the wrong word. A small change in the engine draws every scene of an old video again. A number
+that is not in the topic gives a warning, not an error.
+
+## D31. A command-line program can be the LLM
+The adapter `command` starts a program such as `claude -p` or `codex exec`, sends the prompt to its
+stdin and reads the reply from its stdout. The full command is in `config/providers.toml`, so a new
+program needs no code. The program uses its own login, runs in an empty folder and sees no keys of
+other providers. The command is a part of the cache key.
+**Cost:** the JSON schemas are not sent, because each program has different options and rules for
+them; the prompt describes the JSON, and the pipeline validates the reply and asks again. The roles
+of the messages become one text. Tokens and cost are not recorded. A new version of a program can
+change its options.

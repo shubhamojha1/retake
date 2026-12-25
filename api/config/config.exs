@@ -14,6 +14,8 @@ config :retake,
   # is the default; test.exs points at the debug build; RETAKE_RENDERER_BIN overrides
   # all of them (runtime.exs).
   renderer_bin: Path.expand("../../target/release/retake_render", __DIR__),
+  # The scene engine (engine/): run as a separate program too, through its provider adapter.
+  engine_dir: Path.expand("../../engine", __DIR__),
   # Video jobs (Retake.Videos.Runner): the providers file, and where finished MP4s go.
   providers_config: Path.expand("../../config/providers.toml", __DIR__),
   output_dir: Path.expand("../../.retake/out", __DIR__)

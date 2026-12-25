@@ -62,7 +62,9 @@ defmodule Retake.Providers.ConfigTest do
     test "loads" do
       assert {:ok, config} = Config.load(@example)
       assert config.default_profile == "free"
-      assert Map.keys(config.profiles) |> Enum.sort() == ["dev", "free", "test"]
+
+      assert config.profiles |> Map.keys() |> Enum.sort() ==
+               ["claude", "codex", "dev", "free", "test"]
     end
 
     test "describes providers with keys from the environment and rate limits" do

@@ -23,6 +23,9 @@ defmodule Retake.PipelineTest do
   # Gives the test profile an image provider (it has none by default).
   @painter %{"image_slot" => ~s(image = { use = "painter", fallbacks = [] })}
 
+  # Gives it the scene engine too.
+  @animator %{"image_slot" => ~s(motion = { use = "animator", fallbacks = [] })}
+
   defp toml(dir, overrides \\ %{}) do
     log = Path.join(dir, "calls.log")
     opt = fn name, extra -> Map.get(overrides, name, "") <> extra end
@@ -74,6 +77,13 @@ defmodule Retake.PipelineTest do
     model = "scripted-flux"
     log = "#{log}"
     #{opt.("painter", "")}
+
+    [providers.animator]
+    capability = "motion"
+    adapter = "scripted"
+    role = "motion"
+    log = "#{log}"
+    #{opt.("animator", "")}
     """
   end
 
@@ -417,6 +427,46 @@ defmodule Retake.PipelineTest do
       assert sources(spec) == ["stock", "stock", "stock"]
       refute Enum.any?(warnings, &(&1 =~ "image"))
       refute Enum.any?(calls(dir), &String.starts_with?(&1, "painter"))
+    end
+  end
+
+  describe "animated scenes" do
+    test "every scene gets a clip from its template, after its voice", %{tmp_dir: dir} do
+      {:ok, %{spec: spec, warnings: warnings}} = run(client(dir, @animator), dir)
+
+      assert {:ok, _} = Spec.validate(spec)
+
+      for scene <- spec["scenes"] do
+        asset = spec["assets"][scene["visual"]["asset"]]
+        assert asset["kind"] == "video"
+        assert %{"capability" => "motion", "source" => "generated"} = asset["provenance"]
+        assert asset["media"]["duration_ms"] == scene["duration_ms"]
+        assert asset["provenance"]["request"]["values"] == scene["intent"]["motion"]["values"]
+        refute Map.has_key?(scene, "overlays")
+      end
+
+      # The words are in scene time: the voice starts 300 ms after the scene.
+      first = spec["assets"]["vis-1"]["provenance"]["request"]["words"]
+      assert [%{"text" => "word1", "startMs" => 300} | _] = first
+
+      refute Enum.any?(warnings, &(&1 =~ "animation"))
+      events = events()
+
+      assert %{templates: ["statement", "list", "statement"]} =
+               find(events, :storyboard, nil, :done)
+
+      assert %{source: :motion, template: "list"} = find(events, :visual, 2, :done)
+
+      order = for %{scene: 1, status: status, step: step} <- events, do: {step, status}
+      assert order == [voice: :started, voice: :done, visual: :started, visual: :done]
+    end
+
+    test "an engine that fails gives stock footage, with a warning", %{tmp_dir: dir} do
+      overrides = Map.put(@animator, "animator", "fail = true")
+      assert {:ok, %{spec: spec, warnings: warnings}} = run(client(dir, overrides), dir)
+
+      assert spec["assets"]["vis-1"]["provenance"]["capability"] == "stock"
+      assert Enum.any?(warnings, &(&1 =~ "the animation could not be made"))
     end
   end
 

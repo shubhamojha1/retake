@@ -4,7 +4,9 @@ defmodule Retake.Test.ScriptedAdapter do
   `Retake.Test.FakeAdapter` it holds no per-process state, so it works from the pipeline's
   scene tasks. What a provider does is set by its `role` option:
 
-    * `"llm"`: answers with a fixed three-scene script (a video scene, then two photo scenes);
+    * `"llm"`: answers with a fixed three-scene script (a video scene, then two photo scenes), and
+      a request for a storyboard with a fixed storyboard for it;
+    * `"motion"`: "draws" the fixture clip for any scene;
     * `"stock"`: finds the fixture clip for a query containing "clip", the fixture photos for
       "gradient" and "sea", nothing otherwise, and "downloads" the real fixture files
       (`fixtures/media`);
@@ -42,6 +44,20 @@ defmodule Retake.Test.ScriptedAdapter do
     ]
   }
 
+  @storyboard %{
+    "scenes" => [
+      %{"template" => "statement", "values" => %{"text" => "Tea wakes you up", "detail" => ""}},
+      %{
+        "template" => "list",
+        "values" => %{
+          "title" => "What is in tea",
+          "items" => [%{"text" => "Antioxidants"}, %{"text" => "Water"}]
+        }
+      },
+      %{"template" => "statement", "values" => %{"text" => "Drink it every day"}}
+    ]
+  }
+
   @impl true
   def call(_provider, _api_key, _request), do: {:error, :needs_a_client}
 
@@ -57,6 +73,16 @@ defmodule Retake.Test.ScriptedAdapter do
   end
 
   # --- the roles ---------------------------------------------------------------------------
+
+  defp answer("llm", _provider, %{"response_schema" => %{"name" => "storyboard"}}, _context) do
+    reply = %{"content" => Jason.encode!(@storyboard), "finish_reason" => "stop"}
+    {:ok, {:json, reply}, %{cost_usd: 0.0, units: %{}}}
+  end
+
+  defp answer("motion", _provider, %{"template" => _, "duration_ms" => _}, _context) do
+    {:ok, {:binary, File.read!(Path.join(@fixtures, "clip.mp4")), "mp4"},
+     %{cost_usd: 0.0, units: %{}}}
+  end
 
   defp answer("llm", _provider, _request, _context) do
     reply = %{"content" => Jason.encode!(@script), "finish_reason" => "stop"}

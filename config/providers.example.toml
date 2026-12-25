@@ -5,7 +5,8 @@
 #
 # Concepts
 # - A capability is a job Retake needs done: llm, tts, stt, stock, music, and optionally
-#   image (a profile without an image slot uses stock only).
+#   motion (animated scenes; a profile without it uses pictures and footage) and image (a
+#   profile without an image slot uses stock only).
 # - A provider is one way of doing it. Each provider uses an adapter (the code
 #   that speaks its API). Many services speak the OpenAI API, so one adapter
 #   covers them.
@@ -43,7 +44,26 @@ tts   = { use = "kokoro-local",  fallbacks = [] }
 stt   = { use = "groq-whisper",  fallbacks = ["whisper-local"] }
 stock = { use = "pexels",        fallbacks = ["pixabay"] }
 music = { use = "library",       fallbacks = [] }
+motion = { use = "engine",      fallbacks = [] }  # animated scenes; remove this line for pictures and footage
 image = { use = "cloudflare-flux2", fallbacks = ["cloudflare-flux"] }  # generated images; with no Cloudflare keys set, stock is used
+
+[profiles.claude]
+# As free, but Claude Code writes the script and the scene plan. Use it with --profile claude.
+llm   = { use = "claude-code",   fallbacks = [] }
+tts   = { use = "kokoro-local",  fallbacks = [] }
+stt   = { use = "groq-whisper",  fallbacks = ["whisper-local"] }
+stock = { use = "pexels",        fallbacks = ["pixabay"] }
+music = { use = "library",       fallbacks = [] }
+motion = { use = "engine",       fallbacks = [] }
+
+[profiles.codex]
+# The same with Codex.
+llm   = { use = "codex",         fallbacks = [] }
+tts   = { use = "kokoro-local",  fallbacks = [] }
+stt   = { use = "groq-whisper",  fallbacks = ["whisper-local"] }
+stock = { use = "pexels",        fallbacks = ["pixabay"] }
+music = { use = "library",       fallbacks = [] }
+motion = { use = "engine",       fallbacks = [] }
 
 [profiles.dev]
 # Fully offline. No keys, no quota. Lower quality, slower; good for coding.
@@ -52,6 +72,7 @@ tts   = { use = "kokoro-local",  fallbacks = [] }
 stt   = { use = "whisper-local", fallbacks = [] }
 stock = { use = "fixtures",      fallbacks = [] }
 music = { use = "library",       fallbacks = [] }
+motion = { use = "engine",       fallbacks = [] }
 
 [profiles.test]
 # Used by the test suite and CI. Replays recorded responses only; any call
@@ -87,6 +108,31 @@ model = "qwen2.5:7b-instruct"      # any local instruct model that follows JSON 
 structured_output = "json_object" # weaker than json_schema; Retake re-validates and retries
 temperature = 0.4
 timeout_ms = 180000
+
+# A command-line program as the LLM: the prompt goes to its stdin, the reply comes from its stdout.
+# Any program that does this can be used. It uses its own login, so there is no key here, and the
+# calls count toward the limits of your plan. {model} is replaced by the model below.
+
+[providers.claude-code]
+capability = "llm"
+adapter = "command"
+model = "sonnet"                   # or "opus", "haiku"
+command = [
+  "claude", "-p", "--model", "{model}", "--output-format", "text",
+  "--tools", "", "--safe-mode", "--no-session-persistence",
+  "--system-prompt", "You write scripts and scene plans for videos. Reply with the requested JSON only.",
+]
+timeout_ms = 300000
+
+[providers.codex]
+capability = "llm"
+adapter = "command"
+model = "default"                  # the model of your Codex settings; to set one, add "-m", "{model}"
+command = [
+  "codex", "exec", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only",
+  "--color", "never", "-",
+]
+timeout_ms = 300000
 
 # --- TTS: voice-over -----------------------------------------------------
 
@@ -157,6 +203,15 @@ attribution = true
 capability = "stock"
 adapter = "local_directory"        # picks files from a folder by keyword in filename
 path = "./fixtures/stock"
+
+# --- Animated scenes (optional) -----------------------------------------------
+# Retake's own scene engine (engine/): it runs on this computer, needs no key and costs nothing.
+# The colours and fonts are in config/look.json. quality: "standard", "high" (drawn at two times
+# the size, slower) or "draft".
+[providers.engine]
+capability = "motion"
+adapter = "scene_engine"
+quality = "standard"
 
 # --- Generated images (optional) --------------------------------------------
 # Cloudflare Workers AI. Needs two environment variables: an API token with Workers AI

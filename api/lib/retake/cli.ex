@@ -105,6 +105,8 @@ defmodule Retake.CLI do
     do: "rate limit for the #{window} reached; try again in #{div(ms, 1000)} s"
 
   defp reason({:bad_provider_config, message}), do: message
+  defp reason({:engine, message}), do: message
+  defp reason({:command, message}), do: message
   defp reason({:bad_request, message}), do: "bad request: #{message}"
   defp reason({:unknown_adapter, name}), do: "no adapter named #{inspect(name)}"
 

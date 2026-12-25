@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 export const engineRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-/** `gpu-turn/v2` is that version; `gpu-turn` is `gpu-turn.ts`, or the newest version in its folder. */
+/** `gpu-turn/v2` is that version; `gpu-turn` is `gpu-turn.ts`, the newest version in its folder, or a template. */
 export function shotPath(name: string): string {
   const path = join(engineRoot, 'shots', name)
   if (existsSync(path)) {
@@ -15,11 +15,12 @@ export function shotPath(name: string): string {
       .filter(Boolean)
     if (versions.length) return join(path, `v${Math.max(...versions)}.ts`)
   }
-  return `${path}.ts`
+  const template = join(engineRoot, 'templates', `${name}.ts`)
+  return existsSync(template) ? template : `${path}.ts`
 }
 
 const packages = /^(three|d3)(\/|$)/
-const folders = ['src/lib', 'src/contract.ts', 'parts', 'shots'].map((path) => join(engineRoot, path))
+const folders = ['src/lib', 'src/contract.ts', 'parts', 'shots', 'templates'].map((path) => join(engineRoot, path))
 const modules = join(engineRoot, 'node_modules') + sep
 const inside = (path: string) => folders.some((dir) => path === dir || path.startsWith(dir + sep))
 

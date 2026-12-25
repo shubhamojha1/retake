@@ -15,10 +15,13 @@ defmodule Retake.Pipeline.Script do
   """
 
   alias Retake.Format
+  alias Retake.Pipeline.Reply
   alias Retake.Providers.Client
 
   @max_attempts 3
   @seconds_per_scene 6
+  # An animated scene needs time to build up a list or a diagram.
+  @seconds_per_animated_scene 8
   @words_per_second 2.5
   @excerpt 200
 
@@ -78,6 +81,9 @@ defmodule Retake.Pipeline.Script do
   (default 45 000), `:language` (default "en"), `:tone`, `:audience`, `:format` (`"vertical"`,
   the default, or `"horizontal"`).
 
+  Options: `:max_attempts`; `:animated` (default false): the scenes will be drawn by the scene
+  engine, so they are a little longer, about things that can be drawn, and have no image prompt.
+
   Returns `{:ok, script}`, `{:error, {:invalid_brief, reasons}}`,
   `{:error, {:script_invalid, %{attempts: n, errors: reasons}}}` when the model never
   produced a usable reply, or the provider error from `Retake.Providers.Client`.
@@ -88,7 +94,7 @@ defmodule Retake.Pipeline.Script do
   def generate(%Client{} = client, brief, opts \\ []) do
     with {:ok, brief} <- normalize_brief(brief) do
       max = Keyword.get(opts, :max_attempts, @max_attempts)
-      attempt(client, brief, messages(brief), [], 1, max)
+      attempt(client, brief, messages(brief, Keyword.get(opts, :animated, false)), [], 1, max)
     end
   end
 
@@ -105,12 +111,12 @@ defmodule Retake.Pipeline.Script do
         finish(entry, brief, outcome)
 
       {:error, {:all_providers_failed, attempts} = reason} ->
-        case rejected_replies(attempts) do
+        case Reply.rejected(attempts) do
           [] ->
             {:error, reason}
 
           errors when n < max ->
-            attempt(client, brief, messages, [feedback_message(errors)], n + 1, max)
+            attempt(client, brief, messages, [Reply.feedback(errors)], n + 1, max)
 
           errors ->
             {:error, {:script_invalid, %{attempts: n, errors: errors}}}
@@ -119,28 +125,6 @@ defmodule Retake.Pipeline.Script do
       {:error, reason} ->
         {:error, reason}
     end
-  end
-
-  # The errors of every reply a provider returned but we refused. Failures of other
-  # kinds (network, rate limit, missing key) are not the model's fault: no retry.
-  defp rejected_replies(attempts) do
-    attempts
-    |> Enum.flat_map(fn
-      %{reason: {:invalid_result, %{errors: errors}}} -> errors
-      _other -> []
-    end)
-    |> Enum.uniq()
-  end
-
-  defp feedback_message(errors) do
-    list = Enum.map_join(errors, "\n", &"- #{&1}")
-
-    %{
-      "role" => "user",
-      "content" =>
-        "Your previous reply was rejected:\n#{list}\n" <>
-          "Reply again with ONLY the corrected JSON object, nothing else."
-    }
   end
 
   defp finish(entry, brief, outcome) do
@@ -180,71 +164,19 @@ defmodule Retake.Pipeline.Script do
   @spec parse(String.t()) ::
           {:ok, %{title: String.t(), scenes: [scene()]}} | {:error, [String.t()]}
   defp parse(text) do
-    with {:ok, data} <- decode(text),
+    with {:ok, data} <- Reply.decode(text),
          :ok <- check_schema(data),
          {:ok, script} <- clean(data) do
       {:ok, script}
     end
   end
 
-  # Models sometimes wrap JSON in a ```json fence or add a sentence before it.
-  defp decode(text) do
-    candidates = [String.trim(text), unfence(text), between_braces(text)]
-
-    Enum.find_value(
-      candidates,
-      {:error, ["the reply is not valid JSON: reply with one JSON object only"]},
-      fn candidate ->
-        with true <- is_binary(candidate),
-             {:ok, %{} = data} <- Jason.decode(candidate) do
-          {:ok, data}
-        else
-          _ -> nil
-        end
-      end
-    )
-  end
-
-  defp unfence(text) do
-    case Regex.run(~r/```(?:json)?\s*(.*?)\s*```/s, text) do
-      [_, inner] -> inner
-      nil -> nil
-    end
-  end
-
-  defp between_braces(text) do
-    with [first | _] <- :binary.matches(text, "{"),
-         [_ | _] = closes <- :binary.matches(text, "}"),
-         {start, _} = first,
-         {close, _} = List.last(closes),
-         true <- close > start do
-      binary_part(text, start, close - start + 1)
-    else
-      _ -> nil
-    end
-  end
-
   defp check_schema(data) do
     case JSV.validate(data, @root, cast: false) do
       {:ok, _} -> :ok
-      {:error, error} -> {:error, schema_errors(error)}
+      {:error, error} -> {:error, Reply.schema_errors(error)}
     end
   end
-
-  defp schema_errors(error) do
-    %{details: units} = JSV.normalize_error(error, min_error_level: 10)
-
-    errors =
-      for %{instanceLocation: location, errors: errors} <- units,
-          %{message: message} <- errors do
-        "#{where(location)}: #{message}"
-      end
-
-    if errors == [], do: ["the reply does not match the schema"], else: errors
-  end
-
-  defp where("#"), do: "at the top level"
-  defp where("#" <> pointer), do: "at #{pointer}"
 
   # The schema allows blank strings of spaces; a script with them is unusable.
   defp clean(data) do
@@ -371,13 +303,16 @@ defmodule Retake.Pipeline.Script do
   defp cropped("vertical"), do: "sides"
   defp cropped("horizontal"), do: "top and bottom"
 
-  defp messages(brief) do
+  defp messages(brief, true), do: chat(animated_rules(brief), brief)
+  defp messages(brief, false), do: chat(footage_rules(brief), brief)
+
+  defp footage_rules(brief) do
     seconds = div(brief.target_duration_ms, 1000)
     scenes = (seconds / @seconds_per_scene) |> round() |> max(3) |> min(12)
     # About the same words in every scene, so the scenes last about the same time.
     per_scene = (target_words(brief) / scenes) |> round() |> max(5)
 
-    system = """
+    """
     You are a scriptwriter for #{kind(brief.format)}. Write the \
     voice-over script and choose the visuals, scene by scene.
 
@@ -409,7 +344,42 @@ defmodule Retake.Pipeline.Script do
     - Use about #{scenes} scenes and about #{target_words(brief)} words of narration in total, so the \
     video runs about #{seconds} seconds (speech is about #{@words_per_second} words per second).
     """
+  end
 
+  defp animated_rules(brief) do
+    seconds = div(brief.target_duration_ms, 1000)
+    scenes = (seconds / @seconds_per_animated_scene) |> round() |> max(2) |> min(24)
+    per_scene = (target_words(brief) / scenes) |> round() |> max(5)
+
+    """
+    You are a scriptwriter for #{kind(brief.format)} that explain a subject with animated \
+    diagrams, timelines, lists and large text. Write the voice-over script, scene by scene.
+
+    Reply with ONLY a JSON object, no markdown and no commentary, shaped like this:
+    {"title": "...", "scenes": [{"narration": "...", "visual_query": "...", "on_screen_text": "..."}]}
+
+    Rules:
+    - Facts: use the facts in the topic. Do not invent figures, dates, names, quotes or causes. If \
+    the topic gives no figure, explain without one.
+    - narration: what the narrator says in this scene: plain spoken language, one or two short \
+    sentences, about #{per_scene} words (never more than #{per_scene + 10}). One idea in each scene, \
+    and an idea that can be shown: how parts connect, what changed, an order of events, a contrast, a \
+    short list, one figure. No emojis, hashtags or stage directions. Write it in the language \
+    "#{brief.language}".
+    - Each scene follows from the scene before it: cause, then effect. Keep it tight. Cut every \
+    sentence that does not add something.
+    - Say numbers and times the way a person says them.
+    - Open with the most surprising true thing, not with a greeting or "in this video". End with one \
+    clear takeaway.
+    - on_screen_text: the idea of the scene in at most six words.
+    - visual_query: two to five English words for a stock video that fits, used only if the animation \
+    cannot be made. No names, brands or text.
+    - Use about #{scenes} scenes and about #{target_words(brief)} words of narration in total, so the \
+    video runs about #{seconds} seconds (speech is about #{@words_per_second} words per second).
+    """
+  end
+
+  defp chat(system, brief) do
     details =
       [{"Tone", brief.tone}, {"Audience", brief.audience}]
       |> Enum.reject(fn {_label, value} -> value in [nil, ""] end)

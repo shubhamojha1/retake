@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["spec_version", "id", "title", "brief", "output", "assets", "scenes", "captions", "music"],
   "properties": {
-    "spec_version": { "const": "0.3" },
+    "spec_version": { "const": "0.4" },
     "id": { "$ref": "#/$defs/id" },
     "title": { "type": "string", "minLength": 1, "maxLength": 200 },
 
@@ -173,7 +173,7 @@
       "required": ["source"],
       "properties": {
         "source": { "enum": ["generated", "stock", "library", "upload", "recording"] },
-        "capability": { "enum": ["llm", "tts", "stt", "stock", "image", "video", "music"] },
+        "capability": { "enum": ["llm", "tts", "stt", "stock", "image", "video", "music", "motion"] },
         "provider": { "type": "string" },
         "model": { "type": "string" },
         "request": {
@@ -222,7 +222,17 @@
             "narration": { "type": "string", "maxLength": 1000 },
             "visual_query": { "type": "string", "maxLength": 300, "description": "Stock search terms." },
             "image_prompt": { "type": "string", "maxLength": 600, "description": "What an image generator should paint for this scene (added in 0.2). Used when the profile has an image provider; visual_query is the stock fallback." },
-            "on_screen_text": { "type": "string", "maxLength": 120 }
+            "on_screen_text": { "type": "string", "maxLength": 120 },
+            "motion": {
+              "description": "The animation of this scene (added in 0.4): a template of the scene engine and its values. engine/templates/catalog.json has the schema of each template. visual_query is the stock fallback.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["template", "values"],
+              "properties": {
+                "template": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" },
+                "values": { "type": "object" }
+              }
+            }
           }
         },
 

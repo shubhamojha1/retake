@@ -15,7 +15,7 @@ defmodule Retake.Spec do
 
   alias Retake.Spec.{Rules, Schema}
 
-  @current_version "0.3"
+  @current_version "0.4"
 
   @type t :: map()
   @type error :: %{path: String.t(), rule: atom(), message: String.t()}
@@ -30,11 +30,12 @@ defmodule Retake.Spec do
   end
 
   @doc """
-  Brings a spec written for an older format up to the current one: a 0.1 or 0.2 spec only
-  needs its version changed (0.2 added an optional field, 0.3 a second frame size). Anything else is returned as it is.
+  Brings a spec written for an older format up to the current one: an older spec only
+  needs its version changed (0.2 and 0.4 each added an optional field, 0.3 a second frame size).
+  Anything else is returned as it is.
   """
   @spec migrate(term()) :: term()
-  def migrate(%{"spec_version" => version} = spec) when version in ["0.1", "0.2"],
+  def migrate(%{"spec_version" => version} = spec) when version in ["0.1", "0.2", "0.3"],
     do: Map.put(spec, "spec_version", @current_version)
 
   def migrate(spec), do: spec

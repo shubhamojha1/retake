@@ -155,6 +155,12 @@
       "state": "passing"
     },
     {
+      "id": "F21-animated-scenes",
+      "behavior": "With a motion provider in the profile, every scene of a video is an animation: a storyboard step selects one of seven templates (statement, big-number, list, bars, compare, timeline, diagram) and its values, the scene engine draws a clip as long as the voice-over, and the parts appear when the voice says them. Colours and fonts are in config/look.json. Diagrams that follow each other continue through the cut. An engine failure gives pictures or stock footage, with a warning. Spec 0.4. Milestones A2 and A2b of docs/native-video/spec.md, and the word times of A2a.",
+      "verification": "just test",
+      "state": "passing"
+    },
+    {
       "id": "F17-generated-video",
       "behavior": "Scenes can get a generated video clip: a video capability and an adapter that submits a generation job and polls for the result (hosted API, or a local model if the GPU is free), cached by request hash, with cost estimate before the run and budget caps; a clip shorter than its scene follows the held-last-frame rule (D13).",
       "verification": "cd api && mix test test/retake/providers test/retake/pipeline",

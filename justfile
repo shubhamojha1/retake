@@ -100,6 +100,11 @@ e2e-smoke:
 script *args:
     cd api && mix retake.script {{args}}
 
+# Write the animated script and the scene plan, with no voice and no drawing:
+# `just storyboard --profile claude "how a cache works"` (see `mix help retake.storyboard`).
+storyboard *args:
+    cd api && mix retake.storyboard {{args}}
+
 # Make a whole video from a topic: `just video "why tea is good for you"`. Builds the renderer first.
 # Needs Kokoro (`just kokoro`) and GROQ_API_KEY + PIXABAY_API_KEY (see `mix help retake.video`).
 video *args: build-renderer

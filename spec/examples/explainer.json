@@ -1,5 +1,5 @@
 {
-  "spec_version": "0.3",
+  "spec_version": "0.4",
   "id": "battery-tip",
   "title": "Why your battery drains overnight",
   "brief": {
@@ -219,6 +219,7 @@
     {
       "id": "s1",
       "intent": {
+        "motion": {"template": "statement", "values": {"text": "One idea in large text"}},
         "narration": "Your phone loses about 20 percent of its battery to apps you never open.",
         "visual_query": "phone battery low dark room",
         "on_screen_text": "Your battery is lying to you"

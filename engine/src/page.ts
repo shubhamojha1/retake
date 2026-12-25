@@ -1,5 +1,5 @@
 /** Runs inside the page, before the shot. The engine calls `window.__shot` (src/render.ts). */
-import type { Placements, Shot, ShotContext, Theme } from './contract.ts'
+import type { Placements, Shot, ShotContext, Theme, Word } from './contract.ts'
 import { seeded } from './lib/math.ts'
 
 export interface Boot {
@@ -10,6 +10,9 @@ export interface Boot {
   seed: number
   theme: Theme
   props: Record<string, unknown>
+  words: Word[]
+  /** Replaces the length in the shot's `meta`. */
+  durationMs?: number
 }
 
 declare global {
@@ -47,7 +50,7 @@ export function install(shot: Shot) {
         ...boot,
         root: document.getElementById('root')!,
         vertical: boot.height > boot.width,
-        durationMs: shot.meta.durationMs,
+        durationMs: boot.durationMs ?? shot.meta.durationMs,
         random: seeded(boot.seed),
       }
       await shot.setup(ctx)

@@ -795,8 +795,8 @@ the sequence of the table below. The table stays as the description of each mile
 |---|---|---|---|
 | #2 | Scene engine test | A0 | Done |
 | #3 | Vertical and horizontal formats, correct colours | A1 without the length limits | Done |
-| #4 | Engine in the pipeline, the first templates and the look of the channel | A2, A2b | Next |
-| #5 | ElevenLabs voice, and animations that follow the words | A3, A2a | |
+| #4 | Engine in the pipeline, seven templates and the look of the channel | A2, A2b, the word times of A2a | Done |
+| #5 | ElevenLabs voice, captions in the picture for vertical videos | A3, part of A4 | Next |
 | #6 | Automatic free code, and the library | A6, A6a | |
 | #7 | Long videos: sections, approval steps, sources, new limits | A9, section 8.2 | |
 

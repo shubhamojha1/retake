@@ -41,6 +41,12 @@ export interface Placement {
 }
 export type Placements = Record<string, Placement>
 
+export interface Word {
+  text: string
+  startMs: number
+  endMs: number
+}
+
 export interface ShotContext {
   /** The element to draw in: it fills the frame. */
   root: HTMLElement
@@ -54,6 +60,8 @@ export interface ShotContext {
   scale: number
   theme: Theme
   props: Record<string, unknown>
+  /** What the voice says in this scene and when, in scene time. Empty without a voice. */
+  words: Word[]
   /** A repeatable random number generator, seeded from the shot's seed. */
   random: () => number
 }

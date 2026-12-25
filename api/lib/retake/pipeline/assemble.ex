@@ -9,7 +9,8 @@ defmodule Retake.Pipeline.Assemble do
         id: "v-1a2b3c",                                  # the video's id (a spec id)
         brief: %{prompt: .., target_duration_ms: .., language: .., tone: .., audience: ..,
                  format: "vertical" | "horizontal"},
-        script: %{title: .., scenes: [%{narration, visual_query, image_prompt, on_screen_text}]},
+        script: %{title: .., scenes: [%{narration, visual_query, image_prompt, on_screen_text,
+                                         design}]},
         scenes: [%{visual: %{asset: ..}, voice: %{asset: .., voiceover: .., duration_ms: ..}}]
       }
 
@@ -22,8 +23,10 @@ defmodule Retake.Pipeline.Assemble do
     * each scene lasts as long as its voice-over (from the voice step);
     * a still image gets a slow zoom or pan (four patterns, in turn); a video plays from its
       start; both `cover` the frame;
-    * the on-screen text, if any, is an overlay at the top for the first 2.5 s;
-    * scenes join with cuts; captions (word highlight) are on for a vertical video, off for a horizontal one; no music yet (F05b).
+    * the on-screen text, if any, is an overlay at the top for the first 2.5 s (not on an
+      animated scene, which has its own text);
+    * scenes join with cuts; captions (word highlight) are on for a vertical video and off for a
+      horizontal one; no music yet (F05b).
 
   The spec is checked with `Retake.Spec.validate/1` before it is returned: a failure here
   is a bug in the pipeline, and is reported as one.
@@ -91,7 +94,7 @@ defmodule Retake.Pipeline.Assemble do
     numbered = script.scenes |> Enum.zip(parts) |> Enum.with_index(1)
 
     %{
-      "spec_version" => "0.3",
+      "spec_version" => "0.4",
       "id" => id,
       "title" => script.title |> String.trim() |> String.slice(0, @max_title),
       "brief" => brief(brief),
@@ -142,13 +145,18 @@ defmodule Retake.Pipeline.Assemble do
       "voiceover" => Map.put(part.voice.voiceover, "asset", "vo-#{n}"),
       "transition_in" => if(n == 1, do: nil, else: %{"kind" => "cut", "duration_ms" => 0})
     }
-    |> put_overlays(script_scene.on_screen_text, duration)
+    |> put_overlays(overlay_text(script_scene, part), duration)
   end
+
+  # An animated scene has its own text.
+  defp overlay_text(_scene, %{visual: %{source: :motion}}), do: nil
+  defp overlay_text(scene, _part), do: scene.on_screen_text
 
   defp intent(script_scene) do
     %{"narration" => script_scene.narration, "visual_query" => script_scene.visual_query}
     |> put_present("image_prompt", Map.get(script_scene, :image_prompt))
     |> put_present("on_screen_text", script_scene.on_screen_text)
+    |> put_present("motion", Map.get(script_scene, :design))
   end
 
   defp visual(asset_id, %{"kind" => "video"}, _n) do

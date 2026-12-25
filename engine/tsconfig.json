@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "parts", "shots", "test"]
+  "include": ["templates", "src", "parts", "shots", "test"]
 }
