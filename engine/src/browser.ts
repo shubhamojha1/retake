@@ -42,6 +42,7 @@ async function html(width: number, height: number) {
   const fonts = await Promise.all([
     fontFace('Geist', '@fontsource-variable/geist', 'geist-latin-wght-normal.woff2'),
     fontFace('Geist Mono', '@fontsource-variable/geist-mono', 'geist-mono-latin-wght-normal.woff2'),
+    fontFace('Fraunces', '@fontsource-variable/fraunces', 'fraunces-latin-wght-normal.woff2'),
   ])
   return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${policy}">
 <style>${fonts.join('\n')}
