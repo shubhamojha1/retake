@@ -11,6 +11,7 @@ import { launch, openStage } from '../src/browser.ts'
 import { bundleShot, engineRoot, lint, shotPath } from '../src/bundle.ts'
 import type { ShotContext } from '../src/contract.ts'
 import type { Format } from '../src/formats.ts'
+import { captionAt, captionGroups, lineStarts } from '../src/lib/captions.ts'
 import { cues, moment } from '../src/lib/kit.ts'
 import { openShot, renderShot } from '../src/render.ts'
 
@@ -58,6 +59,27 @@ test('a clip is the same when several browsers draw it', async () => {
   await renderShot({ path: flat, output: one, quality: 'draft' })
   await renderShot({ path: flat, output: three, quality: 'draft', jobs: 3 })
   assert.ok(readFileSync(one).equals(readFileSync(three)))
+})
+
+test('a clip with a voice has sound, and the picture gives its length', async () => {
+  const voice = join(folder, 'voice.wav')
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.2', voice])
+  const output = join(folder, 'voice.mp4')
+  await renderShot({ path: flat, output, quality: 'draft', preview: true, audio: { path: voice, offsetMs: 100 } })
+  const [video, sound] = probe(output)
+  assert.deepEqual([video.codec_name, video.nb_read_frames, sound.codec_name], ['h264', '15', 'aac'])
+  assert.ok(Math.abs(Number(sound.duration) - 0.5) < 0.06, `got ${sound.duration}`)
+})
+
+test('captions and lines follow the words of the voice', () => {
+  const script = ['[calm] Two systems. Both failed.', 'It is DNS.']
+  const words = 'Two systems. Both failed. It is DNS.'.split(' ').map((text, i) => ({ text, startMs: i * 1000, endMs: i * 1000 + 500 }))
+  assert.deepEqual(lineStarts(script, words), [0, 4000])
+  const groups = captionGroups(words)
+  assert.deepEqual(groups.map((group) => group.map(({ text }) => text).join(' ')), ['Two systems.', 'Both failed.', 'It is DNS.'])
+  assert.equal(captionAt(groups, 3100)?.spoken, 1)
+  assert.equal(captionAt(groups, 3100)?.group[0].text, 'Both')
+  assert.equal(captionAt(groups, 9000), null)
 })
 
 test('a colour in a shot is the same colour in the clip', async () => {

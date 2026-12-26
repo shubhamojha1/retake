@@ -65,6 +65,16 @@ stock = { use = "pexels",        fallbacks = ["pixabay"] }
 music = { use = "library",       fallbacks = [] }
 motion = { use = "engine",       fallbacks = [] }
 
+[profiles.studio]
+# The best voice: ElevenLabs. It also gives the times of the words, so no transcription is
+# necessary. Paid. No fallback for the voice: a video must not change its voice.
+llm   = { use = "claude-code",   fallbacks = [] }
+tts   = { use = "elevenlabs",    fallbacks = [] }
+stt   = { use = "groq-whisper",  fallbacks = ["whisper-local"] }
+stock = { use = "pexels",        fallbacks = ["pixabay"] }
+music = { use = "library",       fallbacks = [] }
+motion = { use = "engine",       fallbacks = [] }
+
 [profiles.dev]
 # Fully offline. No keys, no quota. Lower quality, slower; good for coding.
 llm   = { use = "ollama",        fallbacks = [] }
@@ -148,6 +158,17 @@ speed = 1.0
 format = "wav"
 sample_rate = 24000
 timeout_ms = 120000
+
+[providers.elevenlabs]
+capability = "tts"
+adapter = "elevenlabs"
+api_key_env = "ELEVENLABS_API_KEY"
+model = "eleven_v4"
+voice = "nPczCjzI2devNBz1zQrb"    # Brian. The ID of the voice, not its name.
+stability = 0.5                   # 0 to 1: lower has more emotion, higher is more even
+# speed = 1.0
+# seed = 7                        # the same words sound more alike when you make them again
+# usd_per_1000_characters = 0.0   # the price of your plan, for the budget
 
 # Paid, for later. Uncomment and switch profiles.free.tts to "openai-tts".
 # [providers.openai-tts]

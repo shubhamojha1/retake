@@ -37,6 +37,9 @@ config :retake,
     ],
     Retake.Providers.Adapters.Pexels => [plug: {Req.Test, Retake.Providers.Adapters.Pexels}],
     Retake.Providers.Adapters.Pixabay => [plug: {Req.Test, Retake.Providers.Adapters.Pixabay}],
+    Retake.Providers.Adapters.ElevenLabs => [
+      plug: {Req.Test, Retake.Providers.Adapters.ElevenLabs}
+    ],
     Retake.Providers.Adapters.OpenAICompatibleSpeech => [
       plug: {Req.Test, Retake.Providers.Adapters.OpenAICompatibleSpeech}
     ],

@@ -427,3 +427,8 @@ small test: more topics, and the Groq and Ollama models, are not tested.
 Added 2026-12-26: the design test (`docs/native-video/design-test.md`), and `--gpu` and `--jobs` (D32).
 The GPU driver was loaded and the software fallback was refused in a container without a graphics card.
 A real card, and the speed on one, are not tested.
+
+Added 2026-12-26: the ElevenLabs adapter (D33), sound and captions in `just shot`, and the stills of the
+Azure short with its script. Tested with a stand-in server, not with ElevenLabs. The documentation does
+not say that `eleven_v4` returns character times; if it does not, the voice step uses Whisper. The scenes
+of the short do not move yet. `--gpu` found the owner's RTX 4070 under WSL.

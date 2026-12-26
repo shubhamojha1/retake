@@ -1,11 +1,14 @@
 /**
- * The stills for the short about the Azure DNS outage: one picture for each line of the script
- * (docs/native-video/azure-short.md). `--stills 8` makes all of them. Facts: first-video.md.
+ * The short about the Azure DNS outage: one picture for each line of the script (short.txt, and
+ * docs/native-video/azure-short.md). With a voice (`--input`), the pictures and the captions follow
+ * it. Without one, `--stills 8` makes all pictures. Facts: first-video.md.
  */
 import * as THREE from 'three'
 import type { ShotContext } from '../../src/contract.ts'
+import { captionAt, captionGroups, lineStarts } from '../../src/lib/captions.ts'
 import { el } from '../../src/lib/dom.ts'
 import { createStudio, palette as c, block, paint, type Look, type Vec } from '../../parts/solid.ts'
+import script from './short.txt'
 import { balancer, card, GLASS, marbles, monitor, region, stack } from '../../parts/traffic.ts'
 
 export const meta = { durationMs: 8000 }
@@ -23,7 +26,8 @@ interface Still {
   notes?: { text: string; at: Vec; color?: string }[]
 }
 let stills: Still[]
-let show: (still: Still) => void
+let show: (still: Still, caption: [string, boolean][]) => void
+let at: (t: number) => { still: Still; caption: [string, boolean][] }
 
 export function setup(ctx: ShotContext) {
   const studio = createStudio(ctx)
@@ -131,7 +135,7 @@ export function setup(ctx: ShotContext) {
 
   const room = { left: 0.06, right: 0.94, top: 0.125, bottom: 0.625 }
   stills = [
-    { scene: s1, look: studio.fit(s1, [0.05, 0.3, 1], room), caption: ['the backup', 'went down', 'too'], clock: '14 December' },
+    { scene: s1, look: studio.fit(s1, [0.05, 0.3, 1], room), caption: ['in West Europe', 'both failed', ''], clock: '14 December' },
     { scene: s2, look: studio.fit(s2, [0, 0.24, 1], room), caption: ['a name into', 'an address', ''] },
     { scene: s3, look: studio.fit(s3, [0, 0.2, 1], room), caption: ['two different', 'DNS stacks', ''] },
     { scene: s4, look: studio.fit(s4, [0, 0.27, 1], room), caption: ['answers it', 'already had', ''], clock: '10:55 UTC', notes: [{ text: 'the answer is here', at: [0, 0.3, 2.1], color: c.good }] },
@@ -147,16 +151,31 @@ export function setup(ctx: ShotContext) {
   const caption = el(ctx.root, `position:absolute;left:${70 * u}px;right:${70 * u}px;top:${1255 * u}px;text-align:center;font:800 ${104 * u}px/1.16 'Geist';letter-spacing:-.035em;color:${c.ink};text-wrap:balance`)
   const notes = el(ctx.root, 'position:absolute;inset:0')
 
-  show = (still) => {
-    studio.render(still.scene, still.look)
+  const lines = script.trim().split('\n')
+  const starts = ctx.words.length ? lineStarts(lines, ctx.words) : []
+  const groups = captionGroups(ctx.words)
+  at = (t) => {
+    if (!starts.length) {
+      const still = stills[Math.min(stills.length - 1, Math.floor(t + 1e-6))]
+      return { still, caption: still.caption.filter(Boolean).map((text, i) => [text, i === 1]) }
+    }
+    // A picture comes just before its line.
+    const index = Math.max(0, starts.filter((start) => start - 180 <= t * 1000).length - 1)
+    const now = captionAt(groups, t * 1000)
+    return { still: stills[index], caption: now ? now.group.map(({ text }, i) => [text.replace(/[.,;:]$/, ''), i === now.spoken]) : [] }
+  }
+
+  let drawn: Still | null = null
+  show = (still, words) => {
+    if (still !== drawn) studio.render(still.scene, still.look)
+    drawn = still
     tag.style.visibility = still.clock ? 'visible' : 'hidden'
     tagText.textContent = still.clock ?? ''
     caption.replaceChildren()
-    still.caption.forEach((text, i) => {
-      if (!text) return
+    words.forEach(([text, spoken]) => {
       const word = document.createElement('span')
       word.textContent = text
-      if (i === 1) word.style.cssText = `color:#fff;background:${c.accent};border-radius:${26 * u}px;padding:0 ${24 * u}px ${8 * u}px;box-decoration-break:clone;-webkit-box-decoration-break:clone`
+      if (spoken) word.style.cssText = `color:#fff;background:${c.accent};border-radius:${26 * u}px;padding:0 ${24 * u}px ${8 * u}px;box-decoration-break:clone;-webkit-box-decoration-break:clone`
       caption.append(word, ' ')
     })
     notes.replaceChildren()
@@ -168,4 +187,7 @@ export function setup(ctx: ShotContext) {
   }
 }
 
-export const seek = (t: number) => show(stills[Math.min(7, Math.floor(t + 1e-6))])
+export const seek = (t: number) => {
+  const { still, caption } = at(t)
+  show(still, caption)
+}

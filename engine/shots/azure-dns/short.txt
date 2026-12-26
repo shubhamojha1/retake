@@ -1,0 +1,8 @@
+Azure's DNS has two separate systems. On December fourteenth, in West Europe, both failed.
+DNS turns a name into an address. Without it, nothing connects.
+The two systems are different DNS stacks, behind one load balancer.
+Then a new release broke the cache in one of them. It kept asking for answers it already had.
+Its servers stopped, for short periods. The health check saw that, and moved the traffic.
+So the healthy stack got its own requests, the moved requests, and the retries.
+In West Europe, it did not have the capacity. So it failed too.
+The fix was to move the traffic to other regions. A second system only helps if it can carry everything.

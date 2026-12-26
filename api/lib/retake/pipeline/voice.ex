@@ -5,7 +5,8 @@ defmodule Retake.Pipeline.Voice do
 
     1. text to speech: the narration becomes a WAV file (stored, cached);
     2. its duration is read from the WAV header (`Retake.Media.Wav`);
-    3. speech to text: the audio is transcribed with word timestamps (stored, cached);
+    3. the times of the words: from the speech provider if it gives them (ElevenLabs), else
+       speech to text transcribes the audio with word timestamps (stored, cached);
     4. the words are tidied so they satisfy the spec: in order, not overlapping, each at
        least 1 ms long, none past the end of the audio;
     5. the scene length is the voice-over start offset + the audio + some padding.
@@ -39,19 +40,20 @@ defmodule Retake.Pipeline.Voice do
 
   @doc """
   Options: `:offset_ms` (delay before the voice starts in the scene, default 300) and
-  `:padding_ms` (silence after it, default 500).
+  `:padding_ms` (silence after it, default 500). `:max_scene_ms` (default 30000, the most that
+  the spec permits) can be larger for a voice-over that does not go in a scene.
   """
   @spec generate(Client.t(), %{narration: String.t()}, keyword()) ::
           {:ok, result()} | {:error, term()}
   def generate(%Client{} = client, scene, opts \\ []) do
     offset = Keyword.get(opts, :offset_ms, @default_offset_ms)
     padding = Keyword.get(opts, :padding_ms, @default_padding_ms)
-    max_audio = @max_scene_ms - offset - padding
+    max_audio = Keyword.get(opts, :max_scene_ms, @max_scene_ms) - offset - padding
 
     with {:ok, text} <- narration(scene),
          {:ok, tts, ref} <- speak(client, text, max_audio),
          {:ok, info} <- audio_info(client, ref),
-         {:ok, transcript} <- transcribe(client, ref) do
+         {:ok, transcript} <- timings(client, tts, ref) do
       words = tidy(transcript, info.duration_ms)
 
       {:ok,
@@ -113,6 +115,9 @@ defmodule Retake.Pipeline.Voice do
   end
 
   # --- speech to text -----------------------------------------------------------------------
+
+  defp timings(_client, %Entry{details: %{"words" => [_ | _] = words}}, _ref), do: {:ok, words}
+  defp timings(client, _tts, ref), do: transcribe(client, ref)
 
   defp transcribe(client, ref) do
     case Client.call(client, :stt, %{"audio" => ref.uri}, validate: &valid_transcript/1) do

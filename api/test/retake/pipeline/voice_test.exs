@@ -119,6 +119,15 @@ defmodule Retake.Pipeline.VoiceTest do
              }
     end
 
+    test "uses the times of the words from the speech provider, now and from the cache",
+         %{client: client} do
+      serve({:ok, {:binary, wav(2000), "wav"}, %{details: %{"words" => @hello}}})
+
+      assert {:ok, %{voiceover: %{"words" => @hello}} = first} = Voice.generate(client, @scene)
+      assert {:ok, ^first} = Voice.generate(client, @scene)
+      assert [{"voice", _request}] = calls()
+    end
+
     test "the asset is stored, with its hash and provenance", %{client: client, dir: dir} do
       serve()
       {:ok, %{asset: asset}} = Voice.generate(client, @scene)

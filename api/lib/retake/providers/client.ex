@@ -300,7 +300,8 @@ defmodule Retake.Providers.Client do
         amount: Map.get(usage, :cost_usd, 0.0),
         currency: "USD",
         units: Map.get(usage, :units, %{})
-      }
+      },
+      details: Map.get(usage, :details, %{})
     }
   end
 

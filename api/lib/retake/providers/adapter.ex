@@ -7,7 +7,8 @@ defmodule Retake.Providers.Adapter do
   API key read from the environment just now (or `nil`) and the request. It returns
   the output, `{:json, term}` or `{:binary, bytes, extension}`, and what the call
   used: `:cost_usd` (charged to the budget) and `:units` (tokens, characters,
-  seconds, recorded in the asset's provenance).
+  seconds, recorded in the asset's provenance). `:details` (JSON) is what the answer says about
+  a binary output, such as the times of the words in a voice-over; it is cached with it.
 
   Pipeline code never calls an adapter: it goes through `Retake.Providers.Client`
   (AGENTS.md rules 5 and 9).
@@ -16,7 +17,11 @@ defmodule Retake.Providers.Adapter do
   alias Retake.Providers.Provider
 
   @type output :: {:json, term()} | {:binary, binary(), String.t()}
-  @type usage :: %{optional(:cost_usd) => number(), optional(:units) => map()}
+  @type usage :: %{
+          optional(:cost_usd) => number(),
+          optional(:units) => map(),
+          optional(:details) => map()
+        }
 
   @callback call(provider :: Provider.t(), api_key :: String.t() | nil, request :: map()) ::
               {:ok, output(), usage()} | {:error, term()}

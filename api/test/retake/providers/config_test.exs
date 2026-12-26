@@ -64,7 +64,7 @@ defmodule Retake.Providers.ConfigTest do
       assert config.default_profile == "free"
 
       assert config.profiles |> Map.keys() |> Enum.sort() ==
-               ["claude", "codex", "dev", "free", "test"]
+               ["claude", "codex", "dev", "free", "studio", "test"]
     end
 
     test "describes providers with keys from the environment and rate limits" do

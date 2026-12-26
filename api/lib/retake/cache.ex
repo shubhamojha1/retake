@@ -51,7 +51,7 @@ defmodule Retake.Cache do
   Returns the cached entry for this request, or calls `producer` and caches what
   it returns. The producer returns `{:ok, output, meta}` where `output` is
   `{:json, term}` or `{:binary, bytes, extension}` (stored in `storage`) and
-  `meta` may carry `:cost` (`%{amount, currency, units}`), or `{:error, reason}`.
+  `meta` may carry `:cost` (`%{amount, currency, units}`) and `:details`, or `{:error, reason}`.
 
   Returns `{:ok, entry, :hit | :miss}`. Options: `:force` (skip the lookup and
   replace the entry), `:now` (a `DateTime`, for tests).
@@ -131,7 +131,8 @@ defmodule Retake.Cache do
         request: json_roundtrip(parts.request),
         created_at: DateTime.truncate(now, :second),
         cost: cost(meta),
-        result: result
+        result: result,
+        details: json_roundtrip(Map.get(meta, :details, %{}))
       }
 
       save(root, entry)

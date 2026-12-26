@@ -271,3 +271,11 @@ software drawing. `--jobs N` draws N frames at the same time in N browsers, with
 only without `--gpu`. Chromium's GPU process has no sandbox in this mode, because the sandbox blocks the
 GPU of WSL; the page that runs the shot keeps its sandbox. Do not use `--gpu` for shot code that a model
 wrote and nobody read. The Nix shell becomes larger by the size of Mesa.
+
+## D33. The speech provider can give the times of the words
+ElevenLabs returns the time of each character. The adapter makes words from them, as `details` of the
+cache entry, and the voice step uses them in place of a transcription. The words are then the words of
+the script: "14:00" stays "14:00". Without times, the step transcribes the audio as before.
+**Cost:** a cache entry has one more field, which is not in the provenance of the asset. The character
+times come from the service and are not checked against the audio. The profile `studio` has no fallback
+for the voice, so a failure of ElevenLabs stops the video.

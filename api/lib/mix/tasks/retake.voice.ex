@@ -7,13 +7,17 @@ defmodule Mix.Tasks.Retake.Voice do
   timestamps (Groq's Whisper, by default), and the scene length is worked out.
 
       mix retake.voice "Tea is packed with antioxidants and calms the mind."
+      mix retake.voice --profile studio --file ../script.txt --save ../.retake/voice.json
 
   Needs `config/providers.toml`, a text-to-speech server (the default profile expects
   Kokoro on http://localhost:8880, see `just kokoro`), and `GROQ_API_KEY` for the
-  transcription.
+  transcription. The profile `studio` uses ElevenLabs, which gives the times of the words
+  too: it needs only `ELEVENLABS_API_KEY`.
 
   Options:
 
+    * `--file PATH`   read the text from a file instead
+    * `--save PATH`   write the audio file, the words and the length as an input for `just shot`
     * `--offset N`    milliseconds of silence before the voice starts in the scene (default 300)
     * `--padding N`   milliseconds after it (default 500)
     * `--profile NAME`, `--config PATH` as for `mix help retake.script`
@@ -36,14 +40,16 @@ defmodule Mix.Tasks.Retake.Voice do
     config: :string,
     offset: :integer,
     padding: :integer,
-    json: :boolean
+    json: :boolean,
+    file: :string,
+    save: :string
   ]
 
   @impl Mix.Task
   def run(argv) do
     {opts, words, invalid} = OptionParser.parse(argv, strict: @switches)
 
-    if invalid != [] or words == [] do
+    if invalid != [] or (words == [] and opts[:file] == nil) do
       Mix.raise(
         ~s|usage: mix retake.voice [options] "what the narrator says"   (see mix help retake.voice)|
       )
@@ -55,9 +61,45 @@ defmodule Mix.Tasks.Retake.Voice do
     path = opts[:config] || CLI.default_config_path()
 
     case Client.from_file(path, profile: opts[:profile]) do
-      {:ok, client} -> speak(client, Enum.join(words, " "), opts)
+      {:ok, client} -> speak(client, text(words, opts[:file]), opts)
       {:error, reason} -> Mix.raise(CLI.describe(reason, path))
     end
+  end
+
+  defp text(words, nil), do: Enum.join(words, " ")
+
+  defp text(_words, file) do
+    case File.read(file) do
+      {:ok, text} -> text
+      {:error, reason} -> Mix.raise("cannot read #{file}: #{:file.format_error(reason)}")
+    end
+  end
+
+  # The form that `just shot --input` reads. Times are in the scene, so with the offset.
+  defp save(_client, _voice, nil), do: :ok
+
+  defp save(client, voice, path) do
+    {:ok, audio} = Storage.local_path(client.storage, voice.asset["uri"])
+    offset = voice.voiceover["offset_ms"]
+
+    words =
+      for word <- voice.voiceover["words"] do
+        %{
+          text: word["text"],
+          startMs: word["start_ms"] + offset,
+          endMs: word["end_ms"] + offset
+        }
+      end
+
+    input = %{
+      audio: %{path: Path.expand(audio), offsetMs: offset},
+      durationMs: voice.duration_ms,
+      words: words
+    }
+
+    path |> Path.dirname() |> File.mkdir_p!()
+    File.write!(path, Jason.encode!(input, pretty: true))
+    Mix.shell().info("saved for just shot: --input #{Path.expand(path)}")
   end
 
   defp speak(client, text, opts) do
@@ -65,16 +107,21 @@ defmodule Mix.Tasks.Retake.Voice do
     {:ok, listening} = Providers.resolve(client.config, client.profile, :stt)
 
     Mix.shell().info(
-      "profile #{client.profile}, speech: #{names(speech)}; transcription: #{names(listening)}"
+      "profile #{client.profile}, speech: #{names(speech)}; words: from the speech, or #{names(listening)}"
     )
 
     voice_opts =
       [offset_ms: opts[:offset], padding_ms: opts[:padding]]
       |> Enum.reject(fn {_key, value} -> is_nil(value) end)
+      |> Keyword.put(:max_scene_ms, 15 * 60_000)
 
     case Voice.generate(client, %{narration: text}, voice_opts) do
-      {:ok, voice} -> print(client, voice, opts[:json])
-      {:error, reason} -> Mix.raise(CLI.describe(reason, nil))
+      {:ok, voice} ->
+        print(client, voice, opts[:json])
+        save(client, voice, opts[:save])
+
+      {:error, reason} ->
+        Mix.raise(CLI.describe(reason, nil))
     end
   end
 

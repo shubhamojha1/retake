@@ -96,11 +96,11 @@ export interface RenderResult {
 }
 
 /**
- * Draws every frame of a shot into a silent clip. With `jobs`, that many browsers draw at the same
+ * Draws every frame of a shot into a clip, silent unless it gets `audio`. With `jobs`, that many browsers draw at the same
  * time: a frame depends on its time alone, so the clip is the same.
  */
 export async function renderShot(
-  options: ShotOptions & { output: string; preview?: boolean; jobs?: number; onProgress?: (done: number, total: number) => void },
+  options: ShotOptions & { output: string; preview?: boolean; audio?: { path: string; offsetMs?: number }; jobs?: number; onProgress?: (done: number, total: number) => void },
 ): Promise<RenderResult> {
   const browsers: Browser[] = []
   let encoder: Awaited<ReturnType<typeof startEncoder>> | undefined
@@ -113,7 +113,7 @@ export async function renderShot(
       }),
     )
     const [shot] = shots
-    encoder = await startEncoder({ ...shot, output: options.output, preview: options.preview })
+    encoder = await startEncoder({ ...shot, output: options.output, preview: options.preview, audio: options.audio })
     const started = process.hrtime.bigint()
     for (let i = 0; i < shot.frames; i += shots.length) {
       const group = shots.slice(0, shot.frames - i)

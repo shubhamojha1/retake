@@ -137,6 +137,7 @@ come from a provider are cached: the same request again is free.
 | `free` (default) | Groq, then Ollama | `GROQ_API_KEY` |
 | `claude` | Claude Code (`claude -p`) | `claude`, with a login |
 | `codex` | Codex (`codex exec`) | `codex`, with a login |
+| `studio` | Claude Code, with the ElevenLabs voice | `claude`, `ELEVENLABS_API_KEY` |
 | `dev` | Ollama | Ollama |
 
 Add `--profile claude` to `script`, `storyboard` or `video`. To set the model, or to use a
@@ -194,6 +195,16 @@ Draw the scenes that an LLM planned, without voice:
 just storyboard --profile claude --format horizontal --save ../.retake/plan "how a cache works"
 # then run the `just shot` commands that it prints
 ```
+
+### A shot with a voice
+
+```sh
+just voice --profile studio --file ../script.txt --save ../.retake/voice.json
+just shot azure-dns/short --input ../.retake/voice.json --preview
+```
+
+ElevenLabs gives the times of the words, so Whisper is not necessary. The voice, the model and
+`stability` are in `[providers.elevenlabs]`. The same text and settings come from the cache, free.
 
 ### Draw with the graphics card
 

@@ -114,6 +114,7 @@ video *args: build-renderer
 build-renderer:
     cargo build --release -p retake_render
 
+# Speak a text with word times. ElevenLabs: `just voice --profile studio --file ../script.txt --save ../.retake/voice.json`.
 # Speak a narration, transcribe it and time its words: `just voice "Tea calms the mind."`.
 # Needs the Kokoro server (`just kokoro`) and GROQ_API_KEY (see `mix help retake.voice`).
 voice *args:

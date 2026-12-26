@@ -3,8 +3,8 @@
  *                 [--input scene.json] [--preview] [--stills N] [--gpu] [--jobs N] [-o out.mp4]
  * node src/cli.ts --gpu-check
  *
- * `--input` is a file with `{"props": {..}, "words": [{text, startMs, endMs}], "durationMs": 7000}`,
- * all optional. A template without props shows its example from templates/catalog.json.
+ * `--input` is a file with `{"props": {..}, "words": [{text, startMs, endMs}], "durationMs": 7000,
+ * "audio": {"path": "voice.wav", "offsetMs": 300}}`, all optional (`just voice --save` writes the last three). A template without props shows its example from templates/catalog.json.
  *
  * stdout, the same lines as the Rust renderer: `progress <done>/<total>` and `done <path>`.
  * stderr: `error: ...`, with exit code 1. `--stills N` writes one picture of N moments instead.
@@ -78,6 +78,7 @@ async function main() {
     ...shot,
     output,
     preview: values.preview,
+    audio: input.audio,
     jobs,
     onProgress: (done, total) => {
       if (done % 10 === 0 || done === total) console.log(`progress ${done}/${total}`)
