@@ -212,6 +212,9 @@ path = "./fixtures/stock"
 capability = "motion"
 adapter = "scene_engine"
 quality = "standard"
+# Faster on a computer with a graphics card. Run `just gpu-check` first.
+# gpu = true
+# jobs = 4
 
 # --- Generated images (optional) --------------------------------------------
 # Cloudflare Workers AI. Needs two environment variables: an API token with Workers AI

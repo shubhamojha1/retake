@@ -5,7 +5,7 @@ import { openShot, type ShotOptions } from './render.ts'
 
 /** One picture with `count` moments of a shot, evenly spaced between the start and the end. */
 export async function writeStills({ count, output, ...options }: ShotOptions & { count: number; output: string }) {
-  const browser = await launch()
+  const browser = await launch(options.gpu)
   try {
     const shot = await openShot(browser, options)
     const last = (shot.frames - 1) / shot.fps

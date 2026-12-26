@@ -151,6 +151,10 @@ render spec:
 shot *args:
     cd engine && node src/cli.ts {{args}}
 
+# Print the graphics card that `just shot --gpu` uses.
+gpu-check:
+    cd engine && node src/cli.ts --gpu-check
+
 # Check a rendered MP4 against its spec (size, codec, frame rate, frame count).
 probe-check spec:
     bash scripts/probe-check.sh {{spec}}

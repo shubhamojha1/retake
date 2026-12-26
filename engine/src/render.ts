@@ -18,6 +18,8 @@ export interface ShotOptions {
   words?: Word[]
   /** Replaces the length in the shot's `meta`: the length of the scene. */
   durationMs?: number
+  /** Draw with the graphics card. */
+  gpu?: boolean
   /** Longest time one frame, or the setup, may take. */
   frameTimeoutMs?: number
 }
@@ -93,19 +95,33 @@ export interface RenderResult {
   msPerFrame: number
 }
 
-/** Draws every frame of a shot into a silent clip. */
+/**
+ * Draws every frame of a shot into a silent clip. With `jobs`, that many browsers draw at the same
+ * time: a frame depends on its time alone, so the clip is the same.
+ */
 export async function renderShot(
-  options: ShotOptions & { output: string; preview?: boolean; onProgress?: (done: number, total: number) => void },
+  options: ShotOptions & { output: string; preview?: boolean; jobs?: number; onProgress?: (done: number, total: number) => void },
 ): Promise<RenderResult> {
-  const browser = await launch()
+  const browsers: Browser[] = []
   let encoder: Awaited<ReturnType<typeof startEncoder>> | undefined
   try {
-    const shot = await openShot(browser, options)
+    const shots = await Promise.all(
+      Array.from({ length: options.jobs ?? 1 }, async () => {
+        const browser = await launch(options.gpu)
+        browsers.push(browser)
+        return openShot(browser, options)
+      }),
+    )
+    const [shot] = shots
     encoder = await startEncoder({ ...shot, output: options.output, preview: options.preview })
     const started = process.hrtime.bigint()
-    for (let i = 0; i < shot.frames; i++) {
-      await encoder.write(await shot.capture(i / shot.fps))
-      options.onProgress?.(i + 1, shot.frames)
+    for (let i = 0; i < shot.frames; i += shots.length) {
+      const group = shots.slice(0, shot.frames - i)
+      const pictures = await Promise.all(group.map((one, n) => one.capture((i + n) / shot.fps)))
+      for (const [n, picture] of pictures.entries()) {
+        await encoder.write(picture)
+        options.onProgress?.(i + n + 1, shot.frames)
+      }
     }
     const ms = Number(process.hrtime.bigint() - started) / 1e6
     await encoder.finish()
@@ -114,6 +130,6 @@ export async function renderShot(
     encoder?.kill()
     throw error
   } finally {
-    await browser.close()
+    await Promise.all(browsers.map((browser) => browser.close()))
   }
 }

@@ -53,6 +53,13 @@ for (const [format, width, height] of [
   })
 }
 
+test('a clip is the same when several browsers draw it', async () => {
+  const [one, three] = [join(folder, 'one.mp4'), join(folder, 'three.mp4')]
+  await renderShot({ path: flat, output: one, quality: 'draft' })
+  await renderShot({ path: flat, output: three, quality: 'draft', jobs: 3 })
+  assert.ok(readFileSync(one).equals(readFileSync(three)))
+})
+
 test('a colour in a shot is the same colour in the clip', async () => {
   const output = join(folder, 'colour.mp4')
   await renderShot({ path: flat, output, quality: 'draft', props: { color: '#22c55e' } })

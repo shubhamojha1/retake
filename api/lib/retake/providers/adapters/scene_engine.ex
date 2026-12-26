@@ -4,7 +4,9 @@ defmodule Retake.Providers.Adapters.SceneEngine do
   as a separate process (AGENTS.md rule 8): no key, no network, no cost.
 
   Settings of the provider: `quality` ("draft", "standard" or "high", default "standard"), `fps`
-  (default 30) and `timeout_ms` (default: one minute, and 20 s for each second of the clip).
+  (default 30), `timeout_ms` (default: one minute, and 20 s for each second of the clip), `gpu` (true
+  draws with the graphics card) and `jobs` (frames drawn at the same time, default 1). `gpu` is a part
+  of the cache key, because its pictures can differ a little; `jobs` changes only the speed.
 
   `normalize_request/2` adds `engine`, a hash of the engine's source, templates and look
   (`config/look.json`). It is a part of the cache key, so a change to any of them draws the scenes
@@ -18,7 +20,8 @@ defmodule Retake.Providers.Adapters.SceneEngine do
 
   alias Retake.Providers.Provider
 
-  @environment ~w(PATH HOME TMPDIR LANG FONTCONFIG_FILE PLAYWRIGHT_BROWSERS_PATH)
+  @environment ~w(PATH HOME TMPDIR LANG FONTCONFIG_FILE PLAYWRIGHT_BROWSERS_PATH
+                  RETAKE_GPU_LIBS GALLIUM_DRIVER MESA_D3D12_DEFAULT_ADAPTER_NAME)
   @sources ~w(src/**/*.ts parts/**/*.ts templates/* package-lock.json ../config/look.json)
 
   @impl true
@@ -29,7 +32,7 @@ defmodule Retake.Providers.Adapters.SceneEngine do
         "fps" => options["fps"] || 30,
         "engine" => version()
       },
-      request
+      if(options["gpu"] == true, do: Map.put(request, "gpu", true), else: request)
     )
   end
 
@@ -59,7 +62,9 @@ defmodule Retake.Providers.Adapters.SceneEngine do
         "--format=#{request["format"]}",
         "--quality=#{request["quality"]}",
         "--fps=#{request["fps"]}",
-        "--output=#{output}"
+        "--output=#{output}",
+        "--jobs=#{provider.options["jobs"] || 1}"
+        | if(request["gpu"], do: ["--gpu"], else: [])
       ]
 
       with {:ok, frames} <- run(arguments, timeout),

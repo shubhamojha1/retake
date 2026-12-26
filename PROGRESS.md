@@ -423,3 +423,7 @@ Added 2026-12-25: `just storyboard`, and the `command` adapter for Claude Code a
 Code (sonnet) wrote a correct 5-scene plan for one topic in 11 s, at the first attempt, and its
 scenes looked good. Codex was tested with a stand-in server, not with a real model. One topic is a
 small test: more topics, and the Groq and Ollama models, are not tested.
+
+Added 2026-12-26: the design test (`docs/native-video/design-test.md`), and `--gpu` and `--jobs` (D32).
+The GPU driver was loaded and the software fallback was refused in a container without a graphics card.
+A real card, and the speed on one, are not tested.

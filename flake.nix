@@ -97,6 +97,8 @@
               export PATH=${pkgs.erlang_27}/bin:$MIX_HOME/bin:$HEX_HOME/bin:$MIX_HOME/escripts:$PWD/bin:$PATH
               export LANG=C.UTF-8
               export PLAYWRIGHT_BROWSERS_PATH=${engineBrowser}
+              # The graphics driver for `just shot --gpu` (it can use the Windows GPU from WSL).
+              export RETAKE_GPU_LIBS=${pkgs.mesa}:${pkgs.libglvnd}
               # keep your shell history in iex
               export ERL_AFLAGS="-kernel shell_history enabled"
 

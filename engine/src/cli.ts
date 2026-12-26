@@ -1,16 +1,20 @@
 /**
  * node src/cli.ts <shot> [--format vertical|horizontal] [--quality draft|standard|high] [--fps 24|25|30]
- *                 [--input scene.json] [--preview] [--stills N] [-o out.mp4]
+ *                 [--input scene.json] [--preview] [--stills N] [--gpu] [--jobs N] [-o out.mp4]
+ * node src/cli.ts --gpu-check
  *
  * `--input` is a file with `{"props": {..}, "words": [{text, startMs, endMs}], "durationMs": 7000}`,
  * all optional. A template without props shows its example from templates/catalog.json.
  *
  * stdout, the same lines as the Rust renderer: `progress <done>/<total>` and `done <path>`.
  * stderr: `error: ...`, with exit code 1. `--stills N` writes one picture of N moments instead.
+ *
+ * `--gpu` draws with the graphics card, `--jobs N` draws N frames at the same time.
  */
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { launch, rendererName } from './browser.ts'
 import { engineRoot, shotPath } from './bundle.ts'
 import { formats, qualities, type Format, type Quality } from './formats.ts'
 import { renderShot } from './render.ts'
@@ -33,20 +37,32 @@ async function main() {
       preview: { type: 'boolean', default: false },
       input: { type: 'string' },
       stills: { type: 'string' },
+      gpu: { type: 'boolean', default: false },
+      'gpu-check': { type: 'boolean', default: false },
+      jobs: { type: 'string', default: '1' },
       output: { type: 'string', short: 'o' },
     },
   })
+  if (values.gpu || values['gpu-check']) {
+    const browser = await launch(true)
+    const name = await rendererName(browser).finally(() => browser.close())
+    if (/swiftshader|llvmpipe|softpipe|no webgl/i.test(name)) throw new Error(`the graphics card is not in use (found: ${name})`)
+    console.error(`graphics card: ${name}`)
+    if (values['gpu-check']) return
+  }
   const [name] = positionals
   if (positionals.length !== 1 || !/^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(name)) {
-    throw new Error('usage: shot <name> [--format ..] [--quality ..] [--fps ..] [--preview] [--stills N] [-o ..]')
+    throw new Error('usage: shot <name> [--format ..] [--quality ..] [--fps ..] [--preview] [--stills N] [--gpu] [--jobs N] [-o ..]')
   }
+  const jobs = Number(values.jobs)
+  if (!Number.isInteger(jobs) || jobs < 1 || jobs > 16) throw new Error('--jobs must be 1 to 16')
   const format: Format = pick('format', values.format, formats)
   const quality: Quality = pick('quality', values.quality, qualities)
   const fps = Number(pick('fps', values.fps, { 24: 1, 25: 1, 30: 1 }))
   const base = `../.retake/shots/${name.replace('/', '-')}-${format}`
   const input = values.input ? JSON.parse(readFileSync(values.input, 'utf8')) : {}
   const props = input.props ?? examples[name]?.example
-  const shot = { path: shotPath(name), format, quality, fps, props, words: input.words, durationMs: input.durationMs }
+  const shot = { path: shotPath(name), format, quality, fps, props, words: input.words, durationMs: input.durationMs, gpu: values.gpu }
 
   if (values.stills) {
     const count = Number(values.stills)
@@ -62,6 +78,7 @@ async function main() {
     ...shot,
     output,
     preview: values.preview,
+    jobs,
     onProgress: (done, total) => {
       if (done % 10 === 0 || done === total) console.log(`progress ${done}/${total}`)
     },

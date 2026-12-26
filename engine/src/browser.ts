@@ -4,6 +4,7 @@
  * environment variables, and the network is closed four times, because no single control covers
  * fetch, WebSocket and WebRTC (measured: request blocking alone lets the last two out).
  */
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -15,16 +16,59 @@ const args = [
   '--proxy-bypass-list=<-loopback>',
   // 2. WebRTC may not send UDP around the proxy
   '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-  // the same picture on every computer: software WebGL, no LCD text, sRGB
+  '--disable-lcd-text',
+  '--font-render-hinting=none',
+  '--force-color-profile=srgb',
+]
+const software = [
+  // the same picture on every computer: software WebGL
   '--use-angle=swiftshader',
   '--enable-unsafe-swiftshader',
   // (the GPU paths for 2D drawing round a few values differently from one page to the next: measured)
   '--disable-gpu-rasterization',
   '--disable-accelerated-2d-canvas',
-  '--disable-lcd-text',
-  '--font-render-hinting=none',
-  '--force-color-profile=srgb',
 ]
+// Faster, but the pictures can differ a little from one computer to another (DECISIONS.md, D32).
+const hardware = [
+  '--use-gl=angle',
+  '--use-angle=gl-egl',
+  '--ignore-gpu-blocklist',
+  '--enable-gpu-rasterization',
+  // The sandbox of the GPU process blocks /dev/dxg, the GPU under WSL. The page keeps its sandbox.
+  '--disable-gpu-sandbox',
+]
+
+/** Where Chromium finds the driver. `RETAKE_GPU_LIBS` is `<mesa>:<libglvnd>`, set by flake.nix. */
+function driver(): Record<string, string> {
+  const [mesa, glvnd] = (process.env.RETAKE_GPU_LIBS ?? '').split(':')
+  if (!mesa || !glvnd) throw new Error('--gpu needs RETAKE_GPU_LIBS: leave the Nix shell and enter it again')
+  const wsl = existsSync('/dev/dxg')
+  const env: Record<string, string> = {
+    LD_LIBRARY_PATH: [`${glvnd}/lib`, `${mesa}/lib`, ...(wsl ? ['/usr/lib/wsl/lib'] : [])].join(':'),
+    LIBGL_DRIVERS_PATH: `${mesa}/lib/dri`,
+    __EGL_VENDOR_LIBRARY_FILENAMES: `${mesa}/share/glvnd/egl_vendor.d/50_mesa.json`,
+  }
+  const kind = process.env.GALLIUM_DRIVER ?? (wsl ? 'd3d12' : '')
+  if (kind) env.GALLIUM_DRIVER = kind
+  // With two GPUs, a part of the name selects one, for example NVIDIA.
+  const name = process.env.MESA_D3D12_DEFAULT_ADAPTER_NAME
+  if (name) env.MESA_D3D12_DEFAULT_ADAPTER_NAME = name
+  return env
+}
+
+/** The name of what draws WebGL, for example `D3D12 (NVIDIA GeForce RTX 4060)`. */
+export async function rendererName(browser: Browser): Promise<string> {
+  const page = await (await browser.newContext()).newPage()
+  try {
+    return await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2')
+      const info = gl?.getExtension('WEBGL_debug_renderer_info')
+      return gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'no WebGL'
+    })
+  } finally {
+    await page.context().close()
+  }
+}
 
 // 3. a content security policy
 const policy =
@@ -52,12 +96,12 @@ html,body{background:#000;overflow:hidden}
 </style></head><body><div id="root"></div></body></html>`
 }
 
-export async function launch(): Promise<Browser> {
+export async function launch(gpu = false): Promise<Browser> {
   const { PATH = '', HOME = '', TMPDIR = '/tmp', FONTCONFIG_FILE } = process.env
-  const env: Record<string, string> = { PATH, HOME, TMPDIR }
+  const env: Record<string, string> = { PATH, HOME, TMPDIR, ...(gpu ? driver() : {}) }
   if (FONTCONFIG_FILE) env.FONTCONFIG_FILE = FONTCONFIG_FILE
   try {
-    return await chromium.launch({ chromiumSandbox: true, args, env })
+    return await chromium.launch({ chromiumSandbox: true, args: [...args, ...(gpu ? hardware : software)], env })
   } catch (error) {
     if (String(error).includes('sandbox')) {
       throw new Error(

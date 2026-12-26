@@ -262,3 +262,12 @@ other providers. The command is a part of the cache key.
 them; the prompt describes the JSON, and the pipeline validates the reply and asks again. The roles
 of the messages become one text. Tokens and cost are not recorded. A new version of a program can
 change its options.
+
+## D32. The graphics card is an option, not the default
+`--gpu` (or `gpu = true` for the scene engine in `config/providers.toml`) draws with the graphics card.
+Under WSL it uses Mesa's `d3d12` driver from the pinned Nix packages. The engine stops if it finds only
+software drawing. `--jobs N` draws N frames at the same time in N browsers, with the same result.
+**Cost:** pictures from a graphics card can differ a little between computers and drivers, so D12 holds
+only without `--gpu`. Chromium's GPU process has no sandbox in this mode, because the sandbox blocks the
+GPU of WSL; the page that runs the shot keeps its sandbox. Do not use `--gpu` for shot code that a model
+wrote and nobody read. The Nix shell becomes larger by the size of Mesa.

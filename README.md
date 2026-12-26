@@ -195,6 +195,17 @@ just storyboard --profile claude --format horizontal --save ../.retake/plan "how
 # then run the `just shot` commands that it prints
 ```
 
+### Draw with the graphics card
+
+```sh
+just gpu-check                                          # prints the name of the card
+just shot cache-look/solid --format horizontal --preview --gpu --jobs 4
+```
+
+- With two cards: `export MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA`.
+- For `just video`: set `gpu = true` and `jobs = 4` at the scene engine in `config/providers.toml`.
+- `--jobs` alone also works, without a graphics card.
+
 ### Where the results are
 
 | Result | Folder |

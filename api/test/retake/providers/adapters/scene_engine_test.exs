@@ -22,6 +22,13 @@ defmodule Retake.Providers.Adapters.SceneEngineTest do
     "words" => []
   }
 
+  test "the graphics card is a part of the request, the number of jobs is not" do
+    provider = %{@provider | options: Map.merge(@provider.options, %{"gpu" => true, "jobs" => 4})}
+    plain = SceneEngine.normalize_request(@provider, @request)
+
+    assert SceneEngine.normalize_request(provider, @request) == Map.put(plain, "gpu", true)
+  end
+
   test "normalize_request/2 adds the settings and the engine's hash, and is stable" do
     once = SceneEngine.normalize_request(@provider, @request)
     assert %{"quality" => "draft", "fps" => 30, "engine" => <<_::binary-size(16)>>} = once
