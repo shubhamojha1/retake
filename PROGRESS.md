@@ -432,3 +432,6 @@ Added 2026-12-26: the ElevenLabs adapter (D33), sound and captions in `just shot
 Azure short with its script. Tested with a stand-in server, not with ElevenLabs. The documentation does
 not say that `eleven_v4` returns character times; if it does not, the voice step uses Whisper. The scenes
 of the short do not move yet. `--gpu` found the owner's RTX 4070 under WSL.
+
+Added 2026-12-26: the eight scenes of the Azure short move. The owner approved the voice and the captions
+(ElevenLabs with `eleven_v4`), and their RTX 4070 draws a frame in 25 ms. Checked here with still frames only.

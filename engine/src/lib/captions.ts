@@ -4,19 +4,23 @@ import type { Word } from '../contract.ts'
 const tokens = (line: string) => line.replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
 
 /**
- * When each line starts, in ms. The words come from the same script, so counting them is sufficient;
+ * The words of each line. They come from the same script, so counting them is sufficient;
  * a transcription can have a few more or fewer, so the count is a share of the total.
  */
-export function lineStarts(lines: string[], words: Word[]): number[] {
+export function lineWords(lines: string[], words: Word[]): Word[][] {
   const counts = lines.map((line) => tokens(line).length)
   const total = counts.reduce((a, b) => a + b, 0)
   let before = 0
   return counts.map((count) => {
-    const index = Math.min(words.length - 1, Math.round((before / total) * words.length))
+    const from = Math.min(words.length - 1, Math.round((before / total) * words.length))
     before += count
-    return words[index].startMs
+    return words.slice(from, Math.max(from + 1, Math.round((before / total) * words.length)))
   })
 }
+
+/** Words at an even speed, to draw a script before it has a voice. */
+export const silentWords = (lines: string[], msPerWord = 400): Word[] =>
+  lines.flatMap(tokens).map((text, i) => ({ text, startMs: 300 + i * msPerWord, endMs: 300 + (i + 0.85) * msPerWord }))
 
 /** Groups of words to show together: short, and never across the end of a sentence or a comma. */
 export function captionGroups(words: Word[], { most = 4, letters = 24 } = {}): Word[][] {

@@ -4,7 +4,7 @@ Vertical, style C (solid), approximately 45 s. The facts are from `first-video.m
 The pictures are in `engine/shots/azure-dns/short.ts`:
 
 ```sh
-just shot azure-dns/short --stills 8
+just shot azure-dns/short --stills 24
 ```
 
 The voice is Brian, with ElevenLabs. The text is in `engine/shots/azure-dns/short.txt`:
@@ -14,6 +14,9 @@ export ELEVENLABS_API_KEY=...
 just voice --profile studio --file ../engine/shots/azure-dns/short.txt --save ../.retake/azure-short.json
 just shot azure-dns/short --input ../.retake/azure-short.json --preview --gpu --jobs 4
 ```
+
+The movements start on the words, so a new voice moves them too. Without `--input`, the script runs
+at an even speed and has no sound.
 
 A request is a marble. Each DNS stack has a glass container: it shows how much of the capacity is in use.
 

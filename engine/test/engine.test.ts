@@ -11,7 +11,7 @@ import { launch, openStage } from '../src/browser.ts'
 import { bundleShot, engineRoot, lint, shotPath } from '../src/bundle.ts'
 import type { ShotContext } from '../src/contract.ts'
 import type { Format } from '../src/formats.ts'
-import { captionAt, captionGroups, lineStarts } from '../src/lib/captions.ts'
+import { captionAt, captionGroups, lineWords, silentWords } from '../src/lib/captions.ts'
 import { cues, moment } from '../src/lib/kit.ts'
 import { openShot, renderShot } from '../src/render.ts'
 
@@ -74,7 +74,8 @@ test('a clip with a voice has sound, and the picture gives its length', async ()
 test('captions and lines follow the words of the voice', () => {
   const script = ['[calm] Two systems. Both failed.', 'It is DNS.']
   const words = 'Two systems. Both failed. It is DNS.'.split(' ').map((text, i) => ({ text, startMs: i * 1000, endMs: i * 1000 + 500 }))
-  assert.deepEqual(lineStarts(script, words), [0, 4000])
+  assert.deepEqual(lineWords(script, words).map((line) => line.length), [4, 3])
+  assert.deepEqual(silentWords(script).map(({ text }) => text), words.map(({ text }) => text))
   const groups = captionGroups(words)
   assert.deepEqual(groups.map((group) => group.map(({ text }) => text).join(' ')), ['Two systems.', 'Both failed.', 'It is DNS.'])
   assert.equal(captionAt(groups, 3100)?.spoken, 1)

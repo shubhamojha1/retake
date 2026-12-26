@@ -99,12 +99,11 @@ export function createStudio(ctx: ShotContext) {
     scene,
     camera,
     /**
-     * A view from the given side that puts everything in a part of the frame (fractions, from the
+     * A view from the given side that puts these objects in a part of the frame (fractions, from the
      * top left). Objects with the name `loose` do not count.
      */
-    fit(what: THREE.Scene, side: Vec, part: { left: number; right: number; top: number; bottom: number }, fov = 34): Look {
+    fit(objects: THREE.Object3D[], side: Vec, part: { left: number; right: number; top: number; bottom: number }, fov = 34): Look {
       const corners: THREE.Vector3[] = []
-      what.updateMatrixWorld(true)
       const collect = (object: THREE.Object3D) => {
         if (object.name === 'loose' || (object as THREE.Mesh).material instanceof THREE.ShadowMaterial) return
         const mesh = object as THREE.Mesh
@@ -117,7 +116,10 @@ export function createStudio(ctx: ShotContext) {
         }
         object.children.forEach(collect)
       }
-      what.children.forEach(collect)
+      for (const object of objects) {
+        object.updateWorldMatrix(true, true)
+        collect(object)
+      }
       const direction = new THREE.Vector3(...side).normalize()
       const to = new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3())
       let distance = 20

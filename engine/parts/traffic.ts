@@ -50,18 +50,25 @@ export interface StackOptions {
   random: () => number
 }
 
+/** Changes the lamps of a stack or a server. */
+export function setHealth(object: THREE.Object3D, health: Health) {
+  ;(object.userData.lamp as THREE.MeshBasicMaterial).color.set(lamp[health])
+}
+
 /** Three servers on top of each other, with the container for their requests. */
 export function stack({ name, color = c.body, health = 'good', load = [], random }: StackOptions) {
   const group = new THREE.Group()
   const shell = paint(health === 'off' ? '#8f97c4' : color)
   const dark = paint(c.ink, 0.4)
+  const lamps = glow(lamp[health])
+  group.userData.lamp = lamps
   block(group, [2.95, 0.22, 2.3], [0, 0.11, 0], paint(c.deep), 0.1)
   for (let i = 0; i < 3; i++) {
     const y = 0.66 + i * 0.89
     block(group, [2.7, 0.82, 2.05], [0, y, 0], shell, 0.14)
     block(group, [2.3, 0.5, 0.08], [0, y, 1.02], dark, 0.06)
     for (let n = 0; n < 7; n++) block(group, [0.07, 0.28, 0.05], [0.05 + n * 0.15, y, 1.07], paint('#4a5080'), 0.02).castShadow = false
-    const light = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), glow(lamp[health]))
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), lamps)
     light.position.set(-0.93, y, 1.07)
     group.add(light)
     picture(group, [0.75, 0.3], [-0.48, y, 1.075], (pen, w, h) => write(pen, `${name}${i + 1}`, w / 2, h / 2, name.length > 1 ? 0.19 : 0.24, '#aeb6e4'))
@@ -88,8 +95,8 @@ export function stack({ name, color = c.body, health = 'good', load = [], random
   return group
 }
 
-/** The load balancer: a funnel, and a gate that sends each marble left or right. `turn` is -1 to 1. */
-export function balancer({ turn = 0, reach = 2.5, drop = 1.9 } = {}) {
+/** The load balancer: a funnel with a pipe to each side. `gate(1)` closes the left pipe. */
+export function balancer({ reach = 2.5, drop = 1.9 } = {}) {
   const group = new THREE.Group()
   const funnel = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.36, 1.15, 48, 1, true), Object.assign(paint(c.warn), { side: THREE.DoubleSide }))
   funnel.position.y = 1.95
@@ -108,21 +115,26 @@ export function balancer({ turn = 0, reach = 2.5, drop = 1.9 } = {}) {
   function way(side: number) {
     return new THREE.CatmullRomCurve3([[0.5 * side, 0.5, 0], [0.62 * side, 0.05, 0], [reach * 0.72 * side, -drop * 0.3, 0], [reach * side, -drop * 0.6, 0], [reach * side, -drop, 0]].map((p) => new THREE.Vector3(...(p as Vec))))
   }
+  const left = paint(c.good)
   for (const [side, curve] of [[-1, ways.left], [1, ways.right]] as const) {
-    const open = turn === 0 || Math.sign(turn) === side
-    const pipe = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.3, 24), Object.assign(glass(), { opacity: open ? 0.3 : 0.16 }))
+    const pipe = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.3, 24), Object.assign(glass(), { opacity: 0.22 }))
     group.add(pipe)
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.06, 12, 40), paint(open ? c.good : c.bad))
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.06, 12, 40), side < 0 ? left : paint(c.good))
     ring.position.copy(curve.getPoint(0.1))
     ring.rotation.set(Math.PI / 2, 0.35 * side, 0)
     ring.castShadow = true
     group.add(ring)
-    if (!open) {
-      const stop = block(group, [0.78, 0.1, 0.78], curve.getPoint(0.1).toArray() as Vec, paint(c.bad), 0.04)
-      stop.rotation.z = 0.35 * side
-    }
   }
-  return { group, ways }
+  const place = ways.left.getPoint(0.1)
+  const stop = block(group, [0.78, 0.1, 0.78], place.toArray() as Vec, paint(c.bad), 0.04)
+  stop.rotation.z = -0.35
+  const gate = (closed: number) => {
+    stop.visible = closed > 0
+    stop.position.set(place.x - (1 - closed) * 1.4, place.y + (1 - closed) * 0.5, place.z)
+    left.color.set(c.good).lerp(new THREE.Color(c.bad), closed)
+  }
+  gate(0)
+  return { group, ways, gate }
 }
 
 /** The health check: a small screen with the heartbeat of a stack, on a pole. */
